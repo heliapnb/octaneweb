@@ -31,10 +31,10 @@ const mainGenes = {
     BAP1: { refs: [REFS.esmo, REFS.asco, REFS.ukcgg] },  // not in CCO Table 3
     CDH1: {
         refs: [REFS.esmo],
-        question: { key: 'breast', title: 'Tumour type — CDH1', prompt: 'Is this a breast cancer?' },
-        passWhen: 'no',
-        context: ' in all tumour contexts excluding breast cancer',
-        failText: 'ESMO does not recommend germline confirmation of CDH1 tumour variants in breast cancer.'
+        question: { key: 'egCrc', title: 'Tumour type — CDH1', prompt: 'Is this an esophagogastric or colorectal cancer?' },
+        passWhen: 'yes',
+        passText: 'ESMO’s data supports germline confirmation of CDH1 tumour variants in esophagogastric and colorectal cancers only, at any age.',
+        failText: 'CDH1 germline confirmation is supported in esophagogastric and colorectal cancers only.'
     },
     MEN1: {
         refs: [REFS.esmo],

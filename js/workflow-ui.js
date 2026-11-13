@@ -556,7 +556,7 @@ function conditionFields(c, i) {
             <input class="o-wf-input" value="${escHtml(value ?? '')}" placeholder="${placeholder}" oninput="geneEdField(${i}, '${prop}', this.value)" ${extra}></label>`;
     if (c.type === 'tumourOnly' || c.type === 'tumourExclude') {
         return field('tumour', 'Tumour type', 'e.g. breast cancer', c.tumour, 'maxlength="200"') +
-            `<p class="o-wf-foot">Asked as “Is this a [tumour type]?” — the gene qualifies on ${c.type === 'tumourOnly' ? 'Yes' : 'No'}.</p>`;
+            `<p class="o-wf-foot">Asked as “Is this a/an [tumour type]?” — the gene qualifies on ${c.type === 'tumourOnly' ? 'Yes' : 'No'}.</p>`;
     }
     if (c.type === 'ageMax') {
         return field('age', 'Age at diagnosis at or below (years)', 'e.g. 50', c.age, 'type="number" min="1" max="120"');

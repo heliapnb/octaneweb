@@ -24,9 +24,9 @@ const CONDITION_TYPES = {
 };
 
 // The built-in mainGenes questions, expressed as workflow conditions. The generated
-// prompts ("Is this a breast cancer?") reproduce the ones in germline.js exactly.
+// prompts ("Is this a renal (kidney) cancer?") reproduce the ones in germline.js exactly.
 const originalConditions = {
-    CDH1:  [{ type: 'tumourExclude', tumour: 'breast cancer' }],
+    CDH1:  [{ type: 'tumourOnly', tumour: 'esophagogastric or colorectal cancer' }],
     MEN1:  [{ type: 'tumourOnly', tumour: 'non-small cell lung carcinoma' }],
     VHL:   [{ type: 'tumourExclude', tumour: 'renal (kidney) cancer' }],
     MUTYH: [{ type: 'custom', title: mainGenes.MUTYH.question.title, prompt: mainGenes.MUTYH.question.prompt, criteria: [] }],
@@ -90,6 +90,9 @@ function describeCondition(c) {
         default:              return `“${c.title || c.prompt}” answered yes`;
     }
 }
+
+// "Is this a breast cancer?" / "Is this an esophagogastric cancer?"
+const isThisA = tumour => `Is this ${/^[aeiou]/i.test(tumour) ? 'an' : 'a'} ${escHtml(tumour)}?`;
 
 const GENE_NAME_RE = /^[A-Z0-9][A-Z0-9-]{0,19}$/;
 
@@ -256,7 +259,7 @@ const localWorkflowRef = wf => ({ org: 'Local workflow', text: `Local workflow: 
 function conditionQuestion(gene, c) {
     const key = 'c' + shortHash(gene + conditionKey(c));
     if (c.type === 'tumourOnly' || c.type === 'tumourExclude') {
-        return { key, title: `Tumour type — ${gene}`, prompt: `Is this a ${escHtml(c.tumour)}?`, passWhen: c.type === 'tumourOnly' ? 'yes' : 'no' };
+        return { key, title: `Tumour type — ${gene}`, prompt: isThisA(c.tumour), passWhen: c.type === 'tumourOnly' ? 'yes' : 'no' };
     }
     if (c.type === 'ageMax') {
         return { key, title: `Age at diagnosis — ${gene}`, prompt: `Was the patient ${c.age} years old or younger at the time of this diagnosis?`, passWhen: 'yes' };
@@ -352,7 +355,7 @@ function evaluateWorkflowVariant(wf, state) {
             const q = exclOriginal && gene === 'TP53' ? Q_BRAIN : {
                 key: 'x' + shortHash(gene + ageEntry.excludeTumour),
                 title: `Tumour type — ${gene}`,
-                prompt: `Is this a ${escHtml(ageEntry.excludeTumour)}?`
+                prompt: isThisA(ageEntry.excludeTumour)
             };
             const ans = ask(q);
             if (!ans) return pending();

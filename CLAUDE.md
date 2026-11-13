@@ -80,7 +80,8 @@ or clinical suspicion) → any other clinical suspicion. CCO eligibility is not
 asked here — that lives in Tab 1.
 
 Key data objects:
-- `mainGenes` — main list; entries with a `question` (CDH1 not breast, MEN1
+- `mainGenes` — main list; entries with a `question` (CDH1 esophagogastric or
+  colorectal only, MEN1
   NSCLC only, MUTYH biallelic, VHL not renal, NF1 manifestations/associated
   tumour/suspicion) only qualify on that answer; NF1's "no" ends in CLINICAL
   JUDGEMENT (`judgementText`); `note` holds footnotes (POLE, SMAD3)
