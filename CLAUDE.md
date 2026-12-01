@@ -43,7 +43,12 @@ js/hematologic.js   — Hematologic tab: HHM panel matrix, features, specimen ru
 js/workflow.js      — Local Workflow tab: editable flowchart model, evaluation, validation, saving
 js/ui.js            — DOM rendering for the eligibility, germline and hematologic tabs (no clinical logic)
 js/workflow-ui.js   — Local Workflow tab DOM: decision tree, editor, save/load
-js/app.js           — Prototype disclaimer + tab navigation (switchTab)
+js/app.js           — Prototype disclaimer + navigation: switchTab, the sidebar's
+                      collapse-to-icons (toggleSidebarCollapse) and the ☰ drawer on
+                      narrow screens (toggleNav). Sections are listed in the left
+                      sidebar (<nav class="o-side"> in index.html), not a tab bar.
+(FAQ and About tabs are static HTML in index.html; team names, photos and the
+contact email are placeholders — [Name], [Affiliation], [Introduction], [email address])
 resources/          — Source PDFs/criteria documents (gitignored, local only)
 ```
 
@@ -80,7 +85,8 @@ or clinical suspicion) → any other clinical suspicion. CCO eligibility is not
 asked here — that lives in Tab 1.
 
 Key data objects:
-- `mainGenes` — main list; entries with a `question` (CDH1 not breast, MEN1
+- `mainGenes` — main list; entries with a `question` (CDH1 esophagogastric or
+  colorectal only, MEN1
   NSCLC only, MUTYH biallelic, VHL not renal, NF1 manifestations/associated
   tumour/suspicion) only qualify on that answer; NF1's "no" ends in CLINICAL
   JUDGEMENT (`judgementText`); `note` holds footnotes (POLE, SMAD3)
@@ -102,8 +108,11 @@ Key data objects:
   `refHtml()` renders a source without a `url` as an unlinked chip.
 
 Key functions:
-- `lookupSingleVariant()` — ClinVar esearch + esummary (germline classification
-  only; exact cDNA title match required)
+- `lookupSingleVariant()` — ClinVar esearch (retmax 20) + esummary (germline
+  classification only; the title's cDNA change must match exactly).
+  `clinvarCoding()` drops bases after del/dup (ClinVar writes c.5266dup, not
+  c.5266dupC); `extractCDNA()` (used by `readVariantInputs` in ui.js) keeps only
+  the c. change, and a protein-only (p.) entry is refused with a message
 - `evaluateVariant()` — walks the flowchart; returns the questions that apply
   (rendered as Yes/No in the variant card) and the result
 - `variantNeedsCard()` (in `ui.js`) — a variant card only shows while input is
@@ -133,6 +142,9 @@ age-criterion exception and Box A, and local notes.
 - Saving: "Download file" / "Load file" (JSON, `format: octane-solid-tumour-workflow`,
   `schema: 1`), plus saved workflows and a default in `localStorage`
   (`octane.localWorkflows.v1`). No accounts.
+- Every workflow button goes through `wfButton()`: a hover/focus tooltip (`TIPS`,
+  shown via a wrapper so disabled buttons show it too) explaining what it does and
+  the browser-storage risk; a permanent notice recommends "Download file".
 - The Run variants view reuses the germline UI in `ui.js` through `germlineViews`
   (`std` = Tab 2, `local` = this tab); each view has its own ids, states, evaluator.
 

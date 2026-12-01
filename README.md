@@ -16,6 +16,9 @@ See the solid-tumour decision tree and edit it to match local criteria: add or r
 **Tab 4 — Hematologic Malignancies**
 Select a hematologic diagnosis and family history to see the recommended germline testing panel.
 
+**FAQ / About**
+Frequently asked questions, an introduction to the tool, instructions for each tab, sources, the team and contact details.
+
 ## How to run
 
 No installation needed. Open `index.html` in a browser, or serve locally:

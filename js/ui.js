@@ -598,10 +598,19 @@ function readVariantInputs(v = 'std') {
     const c = document.getElementById(germlineViews[v].ids.rows);
     if (!c) return [];
     const rows = c.querySelectorAll('[data-vrow]');
-    return Array.from(rows).map(row => ({
-        gene:   row.querySelector('[data-gene]').value.trim().toUpperCase(),
-        coding: normalizeCDNA(row.querySelector('[data-coding]').value.trim())
-    })).filter(r => r.gene || r.coding);
+    return Array.from(rows).map(row => {
+        const field = row.querySelector('[data-coding]');
+        const raw = normalizeCDNA(field.value.trim());
+        // Only the c. change is looked up; a protein change (p.) typed with it is
+        // dropped, and the field shows what will be searched.
+        const coding = extractCDNA(raw);
+        if (coding && coding !== raw) field.value = coding;
+        return {
+            gene: row.querySelector('[data-gene]').value.trim().toUpperCase(),
+            coding: coding || raw,
+            proteinOnly: !coding && /\bp\./i.test(raw)
+        };
+    }).filter(r => r.gene || r.coding);
 }
 
 function initVariantInput(v = 'std') {
@@ -620,6 +629,11 @@ async function lookupAllVariants(v = 'std') {
     const inputs = readVariantInputs(v);
     if (!inputs.length || !inputs.some(i => i.gene)) {
         alert('Please enter at least one variant.');
+        return;
+    }
+    const proteinOnly = inputs.filter(i => i.gene && i.proteinOnly).map(i => i.gene);
+    if (proteinOnly.length) {
+        alert(`Please enter the cDNA change (starting with "c.") for: ${proteinOnly.join(', ')}\n\nProtein changes (starting with "p.") cannot be looked up in ClinVar. Example: c.5266dupC, not p.Gln1756fs.`);
         return;
     }
     const states = inputs.filter(i => i.gene).map(i => createVariantState(i.gene, i.coding));
@@ -717,7 +731,7 @@ function renderVariantCard(state, idx, v) {
             : clinvarSignificance === 'conflicting'
                 ? 'ClinVar submitters have reported conflicting classifications for this variant, so it cannot be classified automatically.'
                 : `ClinVar’s classification for this variant (${clinvarClass}) could not be interpreted automatically.`;
-        const clinvarSearchUrl = `https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(`${gene}[gene] ${coding}`)}`;
+        const clinvarSearchUrl = `https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(`${gene}[gene] ${clinvarCoding(coding)}`)}`;
         plpButtons = `
             <div class="o-vcard-section">
                 <p class="o-cv-note">${reason}</p>

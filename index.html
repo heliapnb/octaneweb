@@ -119,42 +119,109 @@
       .o-header-right { width: 100%; justify-content: space-between; }
     }
 
-    /* ─── Tabs ─────────────────────────────────────────────── */
-    .o-tabs {
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border-soft);
-      display: flex;
-      padding: 0 32px;
-      overflow-x: auto;
-    }
-    .o-tab {
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 400;
-      color: var(--mute-light);
-      padding: 14px 0;
-      margin-right: 32px;
-      border: none;
+    /* ─── Sidebar navigation ───────────────────────────────── */
+    .o-header-left { display: flex; align-items: center; gap: 14px; }
+    .o-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
       background: none;
-      border-bottom: 2px solid transparent;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 18px;
       cursor: pointer;
-      font-style: italic;
-      transition: color 0.15s, border-color 0.15s;
+    }
+    .o-shell { display: flex; align-items: flex-start; }
+    .o-side {
+      flex: 0 0 236px;
+      width: 236px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 10px 14px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-soft);
+      transition: flex-basis 0.15s, width 0.15s;
+    }
+    .o-nav-group {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mute-light);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0 12px 6px;
       white-space: nowrap;
     }
-    .o-tab.on {
-      color: var(--ink);
-      border-bottom-color: var(--ink);
-      font-style: normal;
-      font-weight: 600;
+    .o-nav-item, .o-side-collapse {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 2px;
+      background: none;
+      border: none;
+      border-left: 3px solid transparent;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--mute);
+      text-align: left;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
     }
-    .o-tab:hover:not(.on) { color: var(--ink-soft); }
+    .o-nav-item i, .o-side-collapse i { flex: 0 0 18px; width: 18px; text-align: center; font-size: 15px; }
+    .o-nav-item:hover, .o-side-collapse:hover { background: var(--bg-softer); color: var(--ink); }
+    .o-nav-item.on { background: var(--bg-soft); color: var(--ink); font-weight: 600; border-left-color: var(--ink); }
+    .o-nav-sep { border-top: 1px solid var(--border-fade); margin: 14px 12px; }
+    .o-side-collapse { margin-bottom: 10px; font-size: 13px; color: var(--mute-light); }
+    .o-side-backdrop { display: none; }
+
+    /* Collapsed: icons only (labels stay available as hover titles) */
+    .o-shell.is-collapsed .o-side { flex-basis: 64px; width: 64px; }
+    .o-shell.is-collapsed .o-nav-label { display: none; }
+    .o-shell.is-collapsed .o-nav-group { visibility: hidden; height: 0; padding: 0; }
+    .o-shell.is-collapsed .o-nav-item, .o-shell.is-collapsed .o-side-collapse { justify-content: center; padding: 11px 0; }
+
+    /* Narrow screens: the sidebar becomes a drawer opened from the ☰ button */
+    @media (max-width: 760px) {
+      .o-menu-btn { display: inline-flex; }
+      .o-side, .o-shell.is-collapsed .o-side {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 270px;
+        height: 100%;
+        z-index: 950;
+        transform: translateX(-100%);
+        transition: transform 0.2s;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.25);
+      }
+      .o-shell.is-menu-open .o-side { transform: none; }
+      .o-shell.is-menu-open .o-side-backdrop { display: block; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.4); z-index: 940; }
+      .o-shell.is-collapsed .o-nav-label { display: inline; }
+      .o-shell.is-collapsed .o-nav-group { visibility: visible; height: auto; padding: 0 12px 6px; }
+      .o-shell.is-collapsed .o-nav-item { justify-content: flex-start; padding: 10px 12px; }
+      .o-side-collapse { display: none; }
+    }
 
     /* ─── Main shell ───────────────────────────────────────── */
     .o-main {
+      flex: 1;
+      min-width: 0;
       max-width: 1180px;
       margin: 0 auto;
       padding: 28px 32px 80px;
+    }
+    @media (max-width: 600px) {
+      .o-main { padding: 22px 16px 60px; }
     }
 
     .o-section { display: block; }
@@ -176,6 +243,12 @@
       color: var(--mute);
       font-style: italic;
       margin-bottom: 10px;
+    }
+    .o-hint-strong {
+      font-style: normal;
+      color: var(--ink-soft);
+      border-left: 3px solid var(--warn);
+      padding-left: 9px;
     }
     .o-hint .mono {
       font-family: var(--font-mono);
@@ -1156,6 +1229,48 @@
     .o-wf-btn:hover:not([disabled]) { background: var(--ink); color: #fff; border-color: var(--ink); }
     .o-wf-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
     .o-wf-btn.is-danger { color: var(--danger); border-color: var(--danger); }
+    .o-wf-btn.is-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .o-wf-btn.is-primary:hover:not([disabled]) { background: #2a2a2a; }
+
+    /* Hover/focus help on workflow buttons. On a wrapper, so disabled buttons show it too. */
+    .o-tip { position: relative; display: inline-block; }
+    .o-tip::after {
+      content: attr(data-tip);
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: max-content;
+      max-width: 280px;
+      padding: 9px 11px;
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 400;
+      font-style: normal;
+      letter-spacing: 0;
+      text-transform: none;
+      line-height: 1.45;
+      text-align: left;
+      white-space: pre-line;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.12s;
+      z-index: 70;
+    }
+    .o-tip:hover::after, .o-tip:focus-within::after { opacity: 1; visibility: visible; transition-delay: 0.25s; }
+    .o-wf-viewbar .o-tip::after { right: auto; left: 0; }
+    .o-wf-storage {
+      margin-top: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      background: var(--warn-bg);
+      border-left: 3px solid var(--warn);
+      color: var(--ink-soft);
+    }
     .o-wf-btn.is-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
     .o-wf-notice {
       margin-top: 12px;
@@ -1434,6 +1549,68 @@
     .o-wf-field > span { display: block; font-size: 12px; color: var(--mute); margin-bottom: 3px; }
     .o-wf-radio { display: flex; gap: 8px; align-items: baseline; font-size: 14px; margin-top: 6px; cursor: pointer; }
 
+
+    /* ─── About / FAQ pages ────────────────────────────────── */
+    .o-page { max-width: 860px; font-size: 15px; line-height: 1.65; color: var(--ink-soft); }
+    .o-page p { margin-bottom: 12px; }
+    .o-page .mono { font-family: var(--font-mono); font-weight: 600; }
+    .o-page .gene { font-style: italic; font-weight: 600; }
+    .o-page-lead { font-size: 17px; color: var(--ink); }
+    .o-page-warn { padding: 10px 14px; background: var(--warn-bg); border-left: 3px solid var(--warn); }
+    .o-page-h {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 30px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .o-page-h4 { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--ink); margin: 18px 0 6px; }
+    .o-steps, .o-page-list { margin: 0 0 12px 22px; }
+    .o-steps li, .o-page-list li { margin-bottom: 6px; }
+    .o-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .o-about-card { background: var(--bg-card); border: 1px solid var(--border-soft); padding: 14px 16px; }
+    .o-about-card p { margin: 0; font-size: 14px; }
+    .o-about-card-title { font-family: var(--font-display); font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .o-team { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .o-team-card { display: flex; gap: 16px; align-items: flex-start; background: var(--bg-card); border: 1px solid var(--border-soft); padding: 16px; }
+    .o-team-photo {
+      flex: 0 0 auto;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--mute-fade);
+      font-size: 34px;
+    }
+    .o-team-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--ink); }
+    .o-team-role { font-size: 13px; color: var(--mute); font-style: italic; margin-bottom: 6px; }
+    .o-team-bio { font-size: 14px; margin: 0 !important; }
+    .o-placeholder { font-weight: 600; color: var(--info); }
+    .o-faq { border: 1px solid var(--border-soft); background: var(--bg-card); margin-bottom: 8px; }
+    .o-faq summary {
+      cursor: pointer;
+      padding: 12px 40px 12px 16px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+      position: relative;
+    }
+    .o-faq summary::-webkit-details-marker { display: none; }
+    .o-faq summary::after { content: '+'; position: absolute; right: 16px; top: 9px; font-size: 20px; color: var(--mute); }
+    .o-faq[open] summary::after { content: '−'; }
+    .o-faq summary:hover { background: var(--bg-softer); }
+    .o-faq > p, .o-faq > ul { padding: 0 16px; margin: 0 0 12px; }
+    .o-faq > ul { padding-left: 36px; }
+    .o-faq > ul li { margin-bottom: 4px; }
+
     /* ─── Animations ───────────────────────────────────────── */
     .fade-in { animation: fade-in 0.25s ease-out; }
     @keyframes fade-in {
@@ -1452,7 +1629,9 @@
       }
 
       /* Hide global chrome and interactive elements */
-      .o-tabs,
+      .o-side,
+      .o-side-backdrop,
+      .o-menu-btn,
       .o-print-btn,
       .o-input-row,
       #searchResults,
@@ -1494,6 +1673,7 @@
       .o-tagline { display: block !important; }
       .o-print-date { display: block !important; }
 
+      .o-shell { display: block; }
       .o-main {
         max-width: 100%;
         padding: 16px 0 0;
@@ -1550,21 +1730,41 @@
 <body>
 
 <header class="o-header">
-  <a href="" class="o-brand" aria-label="OCTANE — Ontario-wide Targeted Nucleic Acid Evaluation">
-    <img src="assets/octane-logo.png" alt="OCTANE — Ontario-wide Targeted Nucleic Acid Evaluation" class="o-logo">
-  </a>
+  <div class="o-header-left">
+    <button class="o-menu-btn" id="menuBtn" onclick="toggleNav(true)" aria-label="Open menu" aria-controls="sideNav" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button>
+    <a href="" class="o-brand" aria-label="OCTANE — Ontario-wide Targeted Nucleic Acid Evaluation">
+      <img src="assets/octane-logo.png" alt="OCTANE — Ontario-wide Targeted Nucleic Acid Evaluation" class="o-logo">
+    </a>
+  </div>
   <div class="o-header-right">
     <div class="o-print-date" id="printDate"></div>
     <button onclick="window.print()" class="o-print-btn" title="Save the current results as a PDF">Save as PDF</button>
   </div>
 </header>
 
-<nav class="o-tabs">
-  <button onclick="switchTab('eligibility')" id="tab-eligibility" class="o-tab on">CCO Eligibility Criteria for Germline Testing</button>
-  <button onclick="switchTab('germline')" id="tab-germline" class="o-tab">Solid Tumour Variants — Germline Confirmation</button>
-  <button onclick="switchTab('local')" id="tab-local" class="o-tab">Solid Tumour Variants — Local Workflow</button>
-  <button onclick="switchTab('hhm')" id="tab-hhm" class="o-tab">Hematologic Malignancies</button>
+<!-- Sidebar navigation: always visible on wide screens (collapsible to icons),
+     a slide-in drawer opened from the ☰ button on narrow screens -->
+<div class="o-shell" id="shell">
+<nav class="o-side" id="sideNav" aria-label="Sections">
+  <button class="o-side-collapse" id="collapseBtn" onclick="toggleSidebarCollapse()" aria-label="Collapse sidebar" title="Collapse sidebar">
+    <i class="fas fa-angles-left" aria-hidden="true"></i><span class="o-nav-label">Collapse</span></button>
+  <div class="o-nav-group">Tools</div>
+  <button onclick="switchTab('eligibility')" id="tab-eligibility" class="o-nav-item on" title="CCO Eligibility Criteria for Germline Testing">
+    <i class="fas fa-list-check" aria-hidden="true"></i><span class="o-nav-label">CCO Eligibility Criteria</span></button>
+  <button onclick="switchTab('germline')" id="tab-germline" class="o-nav-item" title="Solid Tumour Variants — Germline Confirmation">
+    <i class="fas fa-microscope" aria-hidden="true"></i><span class="o-nav-label">Solid Tumour Variants</span></button>
+  <button onclick="switchTab('local')" id="tab-local" class="o-nav-item" title="Solid Tumour Variants — Local Workflow">
+    <i class="fas fa-code-branch" aria-hidden="true"></i><span class="o-nav-label">Local Workflow</span></button>
+  <button onclick="switchTab('hhm')" id="tab-hhm" class="o-nav-item" title="Hematologic Malignancies">
+    <i class="fas fa-droplet" aria-hidden="true"></i><span class="o-nav-label">Hematologic Malignancies</span></button>
+  <div class="o-nav-sep"></div>
+  <div class="o-nav-group">Help</div>
+  <button onclick="switchTab('faq')" id="tab-faq" class="o-nav-item" title="Frequently Asked Questions">
+    <i class="fas fa-circle-question" aria-hidden="true"></i><span class="o-nav-label">FAQ</span></button>
+  <button onclick="switchTab('about')" id="tab-about" class="o-nav-item" title="About OCTANE">
+    <i class="fas fa-circle-info" aria-hidden="true"></i><span class="o-nav-label">About</span></button>
 </nav>
+<div class="o-side-backdrop" onclick="toggleNav(false)"></div>
 
 <main class="o-main">
 
@@ -1596,7 +1796,8 @@
       <!-- Left: Input + per-variant cards -->
       <div>
         <div class="o-lbl">Tumour Variant(s)</div>
-        <p class="o-hint">Enter the gene name and the cDNA notation for each variant to see the recommendations for germline confirmation. Example: <span class="gene">BRCA1</span> <span class="mono">c.5266dupC</span></p>
+        <p class="o-hint">Enter the gene name and the cDNA change for each variant to see the recommendations for germline confirmation. Example: <span class="gene">BRCA1</span> <span class="mono">c.5266dupC</span></p>
+        <p class="o-hint o-hint-strong">Enter only the cDNA change, starting with <span class="mono">c.</span> — do not include the protein change (<span class="mono">p.</span>), or the variant may not be found in ClinVar.</p>
         <div id="gVariantRows" data-view="std"></div>
         <button onclick="addVariantRow()" class="o-add-btn">+ Add another variant</button>
         <div class="o-btn-row">
@@ -1643,6 +1844,7 @@
         <div>
           <div class="o-lbl">Tumour Variant(s)</div>
           <p class="o-hint">Recommendations here follow the active local workflow shown above. Example: <span class="gene">BRCA1</span> <span class="mono">c.5266dupC</span></p>
+          <p class="o-hint o-hint-strong">Enter only the cDNA change, starting with <span class="mono">c.</span> — do not include the protein change (<span class="mono">p.</span>), or the variant may not be found in ClinVar.</p>
           <div id="lVariantRows" data-view="local"></div>
           <button onclick="addVariantRow('local')" class="o-add-btn">+ Add another variant</button>
           <div class="o-btn-row">
@@ -1698,7 +1900,232 @@
     </footer>
   </section>
 
+  <!-- ─── FAQ ──────────────────────────────────────────────── -->
+  <section id="sec-faq" class="o-section is-hidden">
+    <div class="o-sh-row">
+      <h2 class="o-sh">Frequently Asked Questions</h2>
+    </div>
+
+    <div class="o-page">
+      <h3 class="o-page-h">General</h3>
+      <details class="o-faq">
+        <summary>Can I use this tool to make clinical decisions?</summary>
+        <p>No. OCTANE is an unvalidated prototype made available for evaluation and feedback only. It has not been approved or endorsed by Ontario Health – Cancer Care Ontario and must not be used to guide patient care, testing decisions or clinical management. Always refer to the current published criteria and consult your clinical genetics service.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Is any patient information stored or sent anywhere?</summary>
+        <p>No patient information is stored. Nothing you enter is saved once you close or refresh the page, and there are no accounts. The only information that leaves your computer is the gene name and cDNA change sent to NCBI ClinVar when you click “Look Up in ClinVar”. Local workflows saved in your browser contain only rules, never patient details.</p>
+      </details>
+      <details class="o-faq">
+        <summary>How do I save or print my results?</summary>
+        <p>Click <strong>Save as PDF</strong> at the top right. It prints the tab you are on — choose “Save as PDF” in your browser’s print window. Buttons and input boxes are left out; the results, rationale and references are kept.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Which guidelines does the tool follow?</summary>
+        <p>The eligibility tab follows the Hereditary Cancer Testing Eligibility Criteria v4.0 (Ontario Health – Cancer Care Ontario, June 2026). The solid tumour tab follows the OCTANE solid-tumour flowchart, informed by ESMO 2022 (Kuzbari et al.), CCO v4.0, ASCO 2024 (Ricker et al.) and the UKCGG/CanVIG-UK 2026 framework (McVeigh et al.). The hematologic tab follows the Hereditary Hematologic Malignancy (HHM) Genetic Testing summary. See the <a href="#" onclick="switchTab('about'); return false;">About</a> tab for links.</p>
+      </details>
+
+      <h3 class="o-page-h">Eligibility criteria</h3>
+      <details class="o-faq">
+        <summary>My patient’s diagnosis isn’t in the list. What should I do?</summary>
+        <p>Try a different name or abbreviation — the search understands many everyday terms (for example “bowel cancer”, “TNBC” or “GIST”). If the diagnosis still isn’t listed, select <strong>General Criteria — All Disease Sites</strong>, which apply to any cancer.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Does the patient need to meet every criterion listed?</summary>
+        <p>No. Meeting any one of the listed criteria is enough.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Is every criterion in this tab from the CCO document?</summary>
+        <p>Almost all of them. Medullary thyroid cancer has been added as a local decision; it is not listed in the CCO v4.0 document.</p>
+      </details>
+
+      <h3 class="o-page-h">Solid tumour variants</h3>
+      <details class="o-faq">
+        <summary>Why can’t the tool find my variant in ClinVar?</summary>
+        <p>The most common reasons are:</p>
+        <ul>
+          <li><strong>The protein change was entered.</strong> Enter only the cDNA change, starting with <span class="mono">c.</span> (for example <span class="mono">c.5266dupC</span>), not the protein change (<span class="mono">p.Gln1756fs</span>).</li>
+          <li><strong>A typing or formatting difference.</strong> Check the position and bases against the report. Both <span class="mono">c.5266dupC</span> and <span class="mono">c.5266dup</span> styles are accepted.</li>
+          <li><strong>A different transcript.</strong> Reports sometimes number variants on a different transcript from the one ClinVar uses, so the same variant can have a different c. position.</li>
+          <li><strong>The variant isn’t in ClinVar.</strong> Some rare variants have no ClinVar record.</li>
+        </ul>
+        <p>When a variant isn’t found, the tool asks you to check it yourself (a ClinVar search link and a Varsome link are provided) and to mark it as P/LP or not, so you can continue.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Should I include the protein change (p.)?</summary>
+        <p>No. Enter only the cDNA change, starting with <span class="mono">c.</span>. If a protein change is typed after it, the tool removes it before searching. If only a protein change is entered, the tool asks for the c. change instead.</p>
+      </details>
+      <details class="o-faq">
+        <summary>What does “Skip — Genes Only” do?</summary>
+        <p>It skips the ClinVar lookup and treats every variant you entered as pathogenic or likely pathogenic, so you go straight to the questions and recommendation. Use it only when the variant classification has already been confirmed.</p>
+      </details>
+      <details class="o-faq">
+        <summary>ClinVar shows a conflicting or uncertain classification. What happens?</summary>
+        <p>For conflicting classifications (or ones the tool cannot interpret), you are asked to confirm the classification yourself before continuing. Variants of uncertain significance, likely benign and benign variants do not need germline follow-up, so the result is “Not required”.</p>
+      </details>
+      <details class="o-faq">
+        <summary>What does “Refer to clinical judgement” mean?</summary>
+        <p>The guidelines differ or leave room for local practice in this situation, so the tool does not make a firm recommendation. Currently this applies to <i>NF1</i> when there are no clinical NF manifestations, no associated tumour type and no strong clinical suspicion: ESMO and CCO recommend testing, while ASCO 2024 and UKCGG 2026 allow a more conservative approach. The rationale shown with the result explains the reasoning.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Why is a gene recommended only in some tumour types or ages?</summary>
+        <p>How often a tumour variant turns out to be inherited (the germline conversion rate) varies by gene, tumour type and age. For some genes the rate is only high enough in certain tumours or in patients diagnosed young, so the tool asks about the tumour type or age before recommending testing.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Why do different genes show different references?</summary>
+        <p>Each recommendation cites only the guidelines that cover that gene in that situation, and the rationale names which ones recommend testing. Where the UKCGG 2026 framework takes a more conservative position for a gene, this is shown as a note.</p>
+      </details>
+
+      <h3 class="o-page-h">Local workflow</h3>
+      <details class="o-faq">
+        <summary>What is the difference between the Solid Tumour tab and the Local Workflow tab?</summary>
+        <p>The Solid Tumour tab always follows the OCTANE flowchart and cannot be changed. The Local Workflow tab starts as a copy of the same flowchart that you can edit to match your centre’s criteria — adding or removing genes, changing a gene’s conditions, the age cutoff or Box A — and then run variants against your version.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Where are my saved workflows kept? Can I lose them?</summary>
+        <p>“Save on this computer” and “Set as default” keep the workflow in your web browser only. It will be lost if you clear your browser data (cache, cookies or site data), and it is not available in a private/incognito window, in another browser or on another device. <strong>Always use “Download file” to keep a permanent copy</strong> — you can open it again at any time with “Load file”.</p>
+      </details>
+      <details class="o-faq">
+        <summary>How do I share a workflow with colleagues?</summary>
+        <p>Click <strong>Download file</strong> and send the file to your colleagues (for example by email). They open the Local Workflow tab, click <strong>Load file</strong> and choose the file. They can then save it on their own computer or set it as their default.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Why does a result say “Local workflow” instead of citing a guideline?</summary>
+        <p>When a gene’s rule has been changed or a gene has been added, the published guidelines no longer support that exact rule, so the result cites your local workflow instead. Genes whose rules you have not changed keep their guideline references. Results also list every difference between your workflow and the original, including in saved PDFs.</p>
+      </details>
+      <details class="o-faq">
+        <summary>Does editing a local workflow change the Solid Tumour tab?</summary>
+        <p>No. The Solid Tumour tab always follows the original flowchart, whatever you do in the Local Workflow tab.</p>
+      </details>
+
+      <h3 class="o-page-h">Help and feedback</h3>
+      <details class="o-faq">
+        <summary>I found an error, or have a suggestion. How do I contact the team?</summary>
+        <p>Please email us at <span class="o-placeholder">[email address]</span>. Include the tab you were using and, if possible, the gene, variant or diagnosis involved — but no patient-identifying information.</p>
+      </details>
+    </div>
+
+    <footer style="margin: 24px auto 0; padding-top: 16px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5; border-top: 1px solid #e2e8f0;">
+      OCTANE is an unvalidated prototype — not for clinical use.
+    </footer>
+  </section>
+
+  <!-- ─── ABOUT ────────────────────────────────────────────── -->
+  <section id="sec-about" class="o-section is-hidden">
+    <div class="o-sh-row">
+      <h2 class="o-sh">About OCTANE</h2>
+    </div>
+
+    <div class="o-page">
+      <p class="o-page-lead">OCTANE is a clinical decision support prototype for hereditary cancer genetic testing. It brings together, in one place, the Ontario eligibility criteria for germline testing, recommendations on when a variant found in a tumour should be confirmed with germline testing, and panel selection for hereditary hematologic malignancies.</p>
+      <p>It is designed for clinicians, genetic counsellors and laboratory staff. Each recommendation shows its reasoning and the guidelines it is based on.</p>
+      <p class="o-page-warn"><strong>Prototype — not for clinical use.</strong> This tool has not been validated or approved, and must not be used to guide patient care. Always refer to the current published criteria and consult your clinical genetics service.</p>
+
+      <h3 class="o-page-h">What the tool does</h3>
+      <div class="o-about-grid">
+        <div class="o-about-card">
+          <div class="o-about-card-title">CCO Eligibility Criteria</div>
+          <p>Shows the Ontario Health – Cancer Care Ontario eligibility criteria for hereditary cancer testing that apply to a patient’s diagnosis.</p>
+        </div>
+        <div class="o-about-card">
+          <div class="o-about-card-title">Solid Tumour Variants</div>
+          <p>For variants found in a solid tumour, looks up each variant in ClinVar and recommends whether germline confirmation is needed, following the OCTANE solid-tumour flowchart.</p>
+        </div>
+        <div class="o-about-card">
+          <div class="o-about-card-title">Local Workflow</div>
+          <p>An editable copy of the solid-tumour flowchart. Adapt it to your centre’s criteria, run variants against your version, and save or share it.</p>
+        </div>
+        <div class="o-about-card">
+          <div class="o-about-card-title">Hematologic Malignancies</div>
+          <p>Recommends the germline testing panel and specimen type for hereditary hematologic malignancy, based on diagnosis and personal and family history.</p>
+        </div>
+      </div>
+
+      <h3 class="o-page-h">How to use it</h3>
+
+      <h4 class="o-page-h4">CCO Eligibility Criteria</h4>
+      <ol class="o-steps">
+        <li>Type the patient’s primary diagnosis. Everyday terms and abbreviations work (for example “bowel cancer” or “TNBC”).</li>
+        <li>Choose the diagnosis from the list to see its criteria.</li>
+        <li>Answer <strong>Yes</strong> if the patient meets <em>any one</em> of the criteria, or <strong>No</strong> if they meet none.</li>
+        <li>If the diagnosis isn’t listed, use <strong>General Criteria — All Disease Sites</strong>.</li>
+      </ol>
+
+      <h4 class="o-page-h4">Solid Tumour Variants</h4>
+      <ol class="o-steps">
+        <li>Enter the gene and the cDNA change for each variant found in the tumour — for example <span class="gene">BRCA1</span> <span class="mono">c.5266dupC</span>. <strong>Enter only the c. change; do not include the protein change (p.).</strong> Use “+ Add another variant” for more.</li>
+        <li>Click <strong>Look Up in ClinVar</strong>. If the classification has already been confirmed, you can click <strong>Skip — Genes Only</strong> instead.</li>
+        <li>If ClinVar can’t classify a variant automatically (not found or conflicting), check it yourself using the links provided and mark it as P/LP or not.</li>
+        <li>Answer any questions that appear for each variant (for example the tumour type or age at diagnosis).</li>
+        <li>Read the recommendation for each variant in the summary table, with its rationale and references, and the overall recommendation below it.</li>
+      </ol>
+
+      <h4 class="o-page-h4">Local Workflow</h4>
+      <ol class="o-steps">
+        <li>The <strong>Decision tree</strong> view shows the rules in use. Click <strong>Edit decision tree</strong> to change them.</li>
+        <li>Add or remove genes in each box. Click a gene to change its conditions (tumour type, age, or your own yes/no question), what happens if they aren’t met, its Box A criteria, or to add a note. You can also change the age cutoff.</li>
+        <li>Give your workflow a name and click <strong>Apply changes</strong>.</li>
+        <li>Open <strong>Run variants</strong> and enter variants as in the Solid Tumour tab. Results follow your workflow and list how it differs from the original.</li>
+        <li><strong>Click “Download file” to keep a permanent copy</strong>, and to share it with colleagues, who open it with “Load file”. “Save on this computer” and “Set as default” keep it in your browser only — it is lost if browser data is cleared or you switch browser or device.</li>
+        <li><strong>Reset to original</strong> switches back to the built-in flowchart at any time.</li>
+      </ol>
+
+      <h4 class="o-page-h4">Hematologic Malignancies</h4>
+      <ol class="o-steps">
+        <li>Select the patient’s hematologic diagnosis.</li>
+        <li>Answer the questions on personal history (age at diagnosis) and family history.</li>
+        <li>Tick any targeted history features and the specimen situation that apply.</li>
+        <li>Read the recommended panel, any additional genes, and the recommended specimen.</li>
+      </ol>
+
+      <p>To keep a record, click <strong>Save as PDF</strong> at the top right — it saves the tab you are on.</p>
+
+      <h3 class="o-page-h">Sources</h3>
+      <ul class="o-page-list">
+        <li>Ontario Health – Cancer Care Ontario. <a href="https://www.cancercareontario.ca/en/guidelines-advice/types-of-cancer/70161" target="_blank" rel="noopener">Hereditary Cancer Testing Eligibility Criteria, v4.0</a> (June 2026).</li>
+        <li>Kuzbari Z, et al. <a href="https://doi.org/10.1016/j.annonc.2022.12.003" target="_blank" rel="noopener">Germline-focused analysis of tumour-detected variants in 49,264 cancer patients: ESMO Precision Medicine Working Group recommendations</a>. <i>Annals of Oncology</i> (2022).</li>
+        <li>Ricker C, et al. <a href="https://doi.org/10.1200/OP.24.00278" target="_blank" rel="noopener">Selection of Germline Genetic Testing Panels in Patients With Cancer: ASCO Guideline Clinical Insights</a>. <i>JCO Oncology Practice</i> (2024).</li>
+        <li>McVeigh et al. <a href="https://doi.org/10.1136/jmg-2026-111648" target="_blank" rel="noopener">UKCGG/CanVIG-UK framework for germline follow-up of tumour-detected variants (2026 refinement)</a>. <i>Journal of Medical Genetics</i> (2026).</li>
+        <li>Hereditary Hematologic Malignancy (HHM) Genetic Testing summary.</li>
+        <li>Variant classifications from <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank" rel="noopener">NCBI ClinVar</a>, National Center for Biotechnology Information, U.S. National Library of Medicine.</li>
+      </ul>
+
+      <h3 class="o-page-h">Privacy</h3>
+      <p>No patient information is stored, and there are no accounts. Everything you enter is cleared when you close or refresh the page. The only information sent outside your computer is the gene and cDNA change sent to NCBI ClinVar for the variant lookup. Local workflows saved in your browser contain rules only.</p>
+
+      <h3 class="o-page-h">The team</h3>
+      <div class="o-team">
+        <!-- To add a photo, replace the placeholder circle with:
+             <img class="o-team-photo" src="assets/team/<file>.jpg" alt="<name>"> -->
+        <div class="o-team-card">
+          <div class="o-team-photo" aria-hidden="true"><i class="fas fa-user"></i></div>
+          <div>
+            <div class="o-team-name">[Name]</div>
+            <div class="o-team-role">[Affiliation]</div>
+            <p class="o-team-bio">[Introduction]</p>
+          </div>
+        </div>
+        <div class="o-team-card">
+          <div class="o-team-photo" aria-hidden="true"><i class="fas fa-user"></i></div>
+          <div>
+            <div class="o-team-name">[Name]</div>
+            <div class="o-team-role">[Affiliation]</div>
+            <p class="o-team-bio">[Introduction]</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="o-page-h">Contact us</h3>
+      <p>Questions, feedback, or found an error? Email us at <span class="o-placeholder">[email address]</span>. Please do not include any patient-identifying information.</p>
+    </div>
+
+    <footer style="margin: 24px auto 0; padding-top: 16px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5; border-top: 1px solid #e2e8f0;">
+      OCTANE is an unvalidated prototype — not for clinical use.
+    </footer>
+  </section>
+
 </main>
+</div>
 
 <!-- Prototype disclaimer — shown on every load/refresh (the app stores no patient data).
      The dismiss button removes the node inline so it works even if scripts fail. -->
@@ -1711,6 +2138,7 @@
       <p>This tool is an <strong>unvalidated prototype</strong> made available for evaluation and feedback only. It has not been approved or endorsed by Ontario Health – Cancer Care Ontario.</p>
       <p>It must <strong>not</strong> be used to guide patient care, testing decisions, or clinical management.</p>
       <p>Some recommendations reflect local interpretation and may differ from published guidance. Always refer to the current published eligibility criteria and consult your clinical genetics service.</p>
+      <p>To learn more about the tool and how to use it, see <strong>About</strong> and <strong>FAQ</strong> in the menu.</p>
     </div>
     <div class="o-disclaimer-foot">
       <button class="o-btn" id="disclaimerBtn" onclick="this.closest('.o-disclaimer-overlay').remove()">I understand</button>
