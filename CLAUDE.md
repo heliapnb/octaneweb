@@ -43,7 +43,10 @@ js/hematologic.js   — Hematologic tab: HHM panel matrix, features, specimen ru
 js/workflow.js      — Local Workflow tab: editable flowchart model, evaluation, validation, saving
 js/ui.js            — DOM rendering for the eligibility, germline and hematologic tabs (no clinical logic)
 js/workflow-ui.js   — Local Workflow tab DOM: decision tree, editor, save/load
-js/app.js           — Prototype disclaimer + tab navigation (switchTab)
+js/app.js           — Prototype disclaimer + navigation: switchTab, the sidebar's
+                      collapse-to-icons (toggleSidebarCollapse) and the ☰ drawer on
+                      narrow screens (toggleNav). Sections are listed in the left
+                      sidebar (<nav class="o-side"> in index.html), not a tab bar.
 (FAQ and About tabs are static HTML in index.html; team names, photos and the
 contact email are placeholders — [Name], [Affiliation], [Introduction], [email address])
 resources/          — Source PDFs/criteria documents (gitignored, local only)
