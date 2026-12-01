@@ -106,17 +106,19 @@ function renderWorkflowBar() {
         editing ? 'Editing — changes not applied yet' : ''
     ].filter(Boolean).join(' · ');
 
-    const btn = (label, onclick, disabled, title = '') =>
-        `<button class="o-wf-btn" onclick="${onclick}"${disabled ? ' disabled' : ''}${title ? ` title="${title}"` : ''}>${label}</button>`;
+    // `disabled` is false or the reason the button can't be used right now, which is
+    // shown above its usual explanation
     const actions = [
-        btn('Save on this computer', 'saveActiveWorkflow()', editing || original || saved,
-            'Keep this workflow in this browser so it can be opened again later'),
+        wfButton('Save on this computer', 'saveActiveWorkflow()',
+            editing ? TIP_FINISH_EDIT : original ? 'The original workflow is built in, so there is nothing to save.' : saved && 'This workflow is already saved on this computer.',
+            TIPS.save),
         isDefault
-            ? btn('Stop using as default', 'clearDefaultWorkflow()', editing, 'Open the original workflow next time')
-            : btn('Set as default', 'setDefaultWorkflow()', editing || original, 'Open this workflow automatically in this tab'),
-        btn('Download file', 'downloadWorkflow()', editing, 'Save the workflow as a file you can keep or share'),
-        btn('Load file…', 'chooseWorkflowFile()', false, 'Open a workflow file downloaded earlier'),
-        btn('Reset to original', 'resetToOriginal()', original && !editing, 'Switch back to the built-in OCTANE flowchart')
+            ? wfButton('Stop using as default', 'clearDefaultWorkflow()', editing && TIP_FINISH_EDIT, TIPS.stopDefault)
+            : wfButton('Set as default', 'setDefaultWorkflow()',
+                editing ? TIP_FINISH_EDIT : original && 'The original workflow already opens when no default is set.', TIPS.setDefault),
+        wfButton('Download file', 'downloadWorkflow()', editing && TIP_FINISH_EDIT, TIPS.download, 'is-primary'),
+        wfButton('Load file…', 'chooseWorkflowFile()', false, TIPS.load),
+        wfButton('Reset to original', 'resetToOriginal()', original && !editing && 'You are already using the original workflow.', TIPS.reset)
     ].join('');
 
     const savedRows = store.saved.map(s => {
@@ -128,9 +130,9 @@ function renderWorkflowBar() {
             <div class="o-wf-saved-name">${escHtml(s.workflow.name)}${tags}
                 <span class="o-wf-saved-date">${s.workflow.edited ? `edited ${fmtDate(s.workflow.edited)}` : ''}</span></div>
             <div class="o-wf-saved-actions o-wf-noprint">
-                ${btn('Open', `openSavedWorkflow('${s.id}')`, s.id === wfState.savedId && saved)}
-                ${s.id === store.defaultId ? '' : btn('Make default', `makeSavedDefault('${s.id}')`, false)}
-                ${btn('Delete', `deleteSavedWorkflow('${s.id}')`, false)}
+                ${wfButton('Open', `openSavedWorkflow('${s.id}')`, s.id === wfState.savedId && saved && 'This workflow is already open.', TIPS.open)}
+                ${s.id === store.defaultId ? '' : wfButton('Make default', `makeSavedDefault('${s.id}')`, false, TIPS.setDefault)}
+                ${wfButton('Delete', `deleteSavedWorkflow('${s.id}')`, false, TIPS.remove)}
             </div>
         </div>`;
     }).join('');
@@ -146,9 +148,43 @@ function renderWorkflowBar() {
                 </div>
                 <div class="o-wf-actions o-wf-noprint">${actions}</div>
             </div>
+            <div class="o-wf-storage o-wf-noprint" role="note">
+                <strong>Download your workflow to keep it.</strong>
+                Workflows saved on this computer are kept only in this browser. Clearing your browser data
+                (cache, cookies or site data), using a private/incognito window, or switching to another browser
+                or device will remove them. “Download file” saves a permanent copy you can keep, share with
+                colleagues, and open anywhere with “Load file”.
+            </div>
             ${n ? `<div class="o-wf-notice o-wf-noprint${n.kind === 'error' ? ' is-error' : ''}">${n.html}</div>` : ''}
             ${savedRows ? `<div class="o-wf-saved o-wf-noprint"><div class="o-crit-label">Saved on this computer</div>${savedRows}</div>` : ''}
         </div>`;
+}
+
+// ── Button help ──
+// Every workflow button explains on hover (and keyboard focus) what it does and any
+// risk. The tooltip sits on a wrapper so it also shows on disabled buttons, which
+// browsers give no hover events.
+
+const TIP_FINISH_EDIT = 'Apply or cancel your edits to the decision tree first.';
+const STORAGE_WARNING = 'Saved workflows live only in this browser on this computer: clearing browser data (cache/cookies), a private window, or another browser or device will not have them. Download the file to keep a permanent copy.';
+const TIPS = {
+    save: `Keeps this workflow in this browser so you can reopen it later from “Saved on this computer”. ${STORAGE_WARNING}`,
+    setDefault: `Opens this workflow automatically in this tab next time, on this browser and computer only (it is saved here first if needed). ${STORAGE_WARNING}`,
+    stopDefault: 'This tab will open with the original OCTANE workflow next time. Your saved workflow is kept.',
+    download: 'Recommended. Saves the workflow as a file on your computer — a permanent copy you can back up, email to colleagues, and open in any browser or device with “Load file”.',
+    load: 'Opens a workflow file downloaded earlier (yours or a colleague’s). It replaces the active workflow, so save or download the current one first if you want to keep it.',
+    reset: 'Switches this tab back to the built-in OCTANE flowchart. Saved workflows and downloaded files are not deleted.',
+    open: 'Makes this saved workflow the active one.',
+    remove: 'Removes this workflow from this browser. This cannot be undone — a downloaded copy of the file is not affected.',
+    apply: 'Makes the Run variants view follow your edited decision tree. This does not save it — save it on this computer or download the file afterwards.',
+    edit: 'Add or remove genes, change a gene’s conditions, the age cutoff or Box A. Nothing changes until you click Apply changes.'
+};
+
+function wfButton(label, onclick, disabledReason, tip, cls = '', btnClass = 'o-wf-btn') {
+    const text = disabledReason ? `Not available right now: ${disabledReason}\n\n${tip}` : tip;
+    return `<span class="o-tip" data-tip="${escHtml(text)}">
+        <button class="${btnClass}${cls ? ' ' + cls : ''}" onclick="${onclick}"${disabledReason ? ' disabled' : ''} aria-label="${escHtml(label + '. ' + text)}">${label}</button>
+    </span>`;
 }
 
 function confirmDiscardDraft() {
@@ -183,7 +219,7 @@ function saveActiveWorkflow() {
         return false;
     }
     wfState.savedId = id;
-    wfNotice('info', `Saved “${escHtml(wf.name)}” on this computer. It stays in this browser only — download the file to use it on another computer or share it.`);
+    wfNotice('info', `Saved “${escHtml(wf.name)}” on this computer. It is kept in this browser only and will be lost if browser data is cleared — <strong>download the file as well</strong> to keep a permanent copy.`);
     renderWorkflowBar();
     return true;
 }
@@ -199,7 +235,7 @@ function makeSavedDefault(id) {
     if (!s) return;
     store.defaultId = id;
     if (!writeWorkflowStore(store)) wfNotice('error', STORAGE_BLOCKED);
-    else wfNotice('info', `“${escHtml(s.workflow.name)}” will open automatically in this tab on this computer. The original Solid Tumour tab is not affected.`);
+    else wfNotice('info', `“${escHtml(s.workflow.name)}” will open automatically in this tab on this browser and computer. The original Solid Tumour tab is not affected. If browser data is cleared the default is lost — <strong>download the file as well</strong>.`);
     renderWorkflowBar();
 }
 
@@ -322,7 +358,7 @@ function applyWorkflowEdit() {
         setActiveWorkflow(originalWorkflow(), null);
         return;
     }
-    wfNotice('info', 'Changes applied — the Run variants view now follows this workflow. Save it on this computer or download the file to keep it.');
+    wfNotice('info', 'Changes applied — the Run variants view now follows this workflow. It is not saved yet: <strong>download the file</strong> to keep a permanent copy, and/or save it on this computer.');
     setActiveWorkflow(check.workflow, savedId);
 }
 
@@ -479,15 +515,15 @@ function renderWorkflowTree(focusKind) {
                     <input id="wfName" class="o-wf-input" maxlength="120" value="${escHtml(wf.name)}" placeholder="e.g. Hospital X local workflow" oninput="wfState.draft.name = this.value">
                 </label>
                 <div class="o-wf-editbar-btns">
-                    <button class="o-btn" onclick="applyWorkflowEdit()">Apply changes</button>
-                    <button class="o-btn o-btn-secondary" onclick="cancelWorkflowEdit()">Cancel</button>
+                    ${wfButton('Apply changes', 'applyWorkflowEdit()', false, TIPS.apply, '', 'o-btn')}
+                    ${wfButton('Cancel', 'cancelWorkflowEdit()', false, 'Discards your unapplied edits and keeps the active workflow as it was.', 'o-btn-secondary', 'o-btn')}
                 </div>
             </div>
             <p class="o-hint">Click a gene to change its conditions, notes or Box A criteria; × removes it. Changes reach the Run variants view only after <strong>Apply changes</strong>. The original Solid Tumour tab is never changed.</p>
             ${wfState.editErrors.length ? `<div class="o-wf-err"><ul>${wfState.editErrors.map(e => `<li>${escHtml(e)}</li>`).join('')}</ul></div>` : ''}
         </div>`
         : `<div class="o-wf-viewbar o-wf-noprint">
-            <button class="o-btn" onclick="startWorkflowEdit()">Edit decision tree</button>
+            <div>${wfButton('Edit decision tree', 'startWorkflowEdit()', false, TIPS.edit, '', 'o-btn')}</div>
             <p class="o-hint">Add or remove genes, set or remove conditions for a gene, change the age cutoff or Box A. Your version becomes the rules used in Run variants.</p>
         </div>`;
 

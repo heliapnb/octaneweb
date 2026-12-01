@@ -205,11 +205,25 @@ function parseVariants(input) {
     }).filter(Boolean);
 }
 
+// Keep only the cDNA (c.) change from what was typed, dropping any protein change
+// (p.) entered alongside it: "c.5266dupC p.Gln1756fs" → "c.5266dupC". Returns '' when
+// there is no c. change.
+function extractCDNA(s) {
+    const m = (s || '').match(/c\.[^\s,;]+/i);
+    return m ? m[0].replace(/\(?p\..*$/i, '').replace(/[)\]]+$/, '') : '';
+}
+
+// ClinVar writes deletions and duplications without the bases (c.5266dup, not
+// c.5266dupC; c.68_69del, not c.68_69delAG). Drop them so either style is found.
+// "delins" keeps its bases — they are the inserted sequence.
+const clinvarCoding = coding => coding.replace(/(del|dup)[ACGT]+$/i, '$1');
+
 async function lookupSingleVariant(state) {
-    const { gene, coding } = state;
+    const { gene } = state;
+    const coding = clinvarCoding(state.coding);
     try {
         const searchTerm = encodeURIComponent(`${gene}[gene] ${coding}`);
-        const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=${searchTerm}&retmode=json&retmax=5`;
+        const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=${searchTerm}&retmode=json&retmax=20`;
         const searchResp = await ncbiFetch(searchUrl);
         if (!searchResp.ok) throw new Error(`ClinVar search HTTP ${searchResp.status}`);
         const searchData = await searchResp.json();
@@ -223,14 +237,15 @@ async function lookupSingleVariant(state) {
         const summaryData = await summaryResp.json();
 
         // ClinVar's search matches by gene + position text, not exact notation, so the
-        // same query can return several distinct substitutions at that position. Scan
-        // every candidate for one whose title actually matches what was typed, rather
-        // than assuming the first hit is correct.
+        // same query can return several distinct variants near that position. Scan
+        // every candidate for one whose title has exactly what was typed as its cDNA
+        // change (so c.68_69del does not match c.68_69delinsTG), rather than assuming
+        // the first hit is correct.
         const normalizedCoding = coding.toLowerCase().replace(/\s/g, '');
+        const exact = new RegExp('(^|[:\\s])' + normalizedCoding.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[\\s(])');
         const matchId = ids.find(id => {
             const v = summaryData.result?.[id];
-            const t = (v?.title || v?.variation_name || '').toLowerCase().replace(/\s/g, '');
-            return t.includes(normalizedCoding);
+            return exact.test((v?.title || v?.variation_name || '').toLowerCase());
         });
         if (!matchId) { state.clinvarDone = true; state.clinvarSignificance = 'none'; return; }
 
