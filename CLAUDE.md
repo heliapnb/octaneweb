@@ -42,7 +42,10 @@ js/germline.js      — Germline tab: gene data, ClinVar lookup, decision logic
 js/hematologic.js   — Hematologic tab: HHM panel matrix, features, specimen rules
 js/workflow.js      — Local Workflow tab: editable flowchart model, evaluation, validation, saving
 js/ui.js            — DOM rendering for the eligibility, germline and hematologic tabs (no clinical logic)
-js/workflow-ui.js   — Local Workflow tab DOM: decision tree, editor, save/load
+js/workflow-ui.js   — Solid-tumour Local Workflow DOM (decision tree, editor) plus the
+                      save/load/default/edit lifecycle shared by both local workflows
+js/heme-workflow.js — Hematologic Local Workflow: editable HHM trees, evaluation, validation
+js/heme-workflow-ui.js — Hematologic Local Workflow DOM: tree editor, step editor
 js/app.js           — Prototype disclaimer + navigation: switchTab, the sidebar's
                       collapse-to-icons (toggleSidebarCollapse) and the ☰ drawer on
                       narrow screens (toggleNav). Sections are listed in the left
@@ -53,8 +56,8 @@ resources/          — Source PDFs/criteria documents (gitignored, local only)
 ```
 
 Scripts load at the bottom of `index.html` in order: `eligibility.js` →
-`germline.js` → `hematologic.js` → `workflow.js` → `ui.js` → `workflow-ui.js` →
-`app.js`. All functions are global scope (no modules/bundler). Data and pure logic
+`germline.js` → `hematologic.js` → `workflow.js` → `heme-workflow.js` → `ui.js` →
+`workflow-ui.js` → `heme-workflow-ui.js` → `app.js`. All functions are global scope (no modules/bundler). Data and pure logic
 live in the domain files; `ui.js` and `workflow-ui.js` own everything that touches
 the DOM.
 
@@ -147,19 +150,48 @@ age-criterion exception and Box A, and local notes.
   the browser-storage risk; a permanent notice recommends "Download file".
 - The Run variants view reuses the germline UI in `ui.js` through `germlineViews`
   (`std` = Tab 2, `local` = this tab); each view has its own ids, states, evaluator.
+- Save/load/default/reset and edit → apply/cancel are shared with the hematologic
+  local workflow: each kind registers an adapter with `registerWorkflowKind(k, …)`
+  (`WF.solid`, `WF.heme`) and the shared functions take the kind as last argument
+  (default `'solid'`). Each kind has its own storage key and file format.
 
 ### Tab 4 — Hematologic Malignancies (`js/hematologic.js`)
 
-Panel selection for hereditary hematologic malignancy (HHM).
+Follows the HHM flowcharts (`resources/HHM.pptx`): one Yes/No decision tree per
+diagnosis group (BMF/AML-MDS, MPN, lymphoma, ALL, CLL/myeloma), plus guidance for
+unaffected individuals and donors.
 
 Key data objects:
-- `hhmMatrix` — diagnosis × family-history level → recommended panel
-- `hhmFeatures` — targeted history features that add genes
-- `hhmSpecimenScenarios` — specimen selection (priority skin > buccal > blood)
+- `hhmTrees` — diagnosis → tree of `{ q, yes, no }` nodes; leaves are keys of
+  `hhmOutcomes` (panel, custom panel, or not required). Questions live in `HQ`.
+- `HHM_IBMF_GENES` / `HHM_COMP_GENES` — panel sizes (195 / 73, from the deck's
+  decision boxes; its footnotes say 196 / 76 — pending confirmation)
+- `hhmFeatures` — targeted personal/family history findings → genes/syndromes
+- `hhmBox2`, `hhmPersonalTriggers`, `hhmUnaffectedGuidance`, `hhmConfirmLocally`,
+  `hhmFootnotes`, `hhmReferences` — text shown with the questions and in the notes
+- `hhmSpecimenScenarios` — specimen selection (priority skin > buccal > blood);
+  from the earlier HHM summary, not in the deck
 
 Key functions:
-- `computeHHMColumn()` — derives the family-history column from answers
-- `computeHHM()` / `computeHHMSpecimen()` — panel and specimen recommendations
+- `evaluateHHM()` — walks a tree; returns the questions on the path and the outcome
+- `computeHHMSpecimen()` — specimen recommendation
+
+### Tab 4b — Hematologic Local Workflow (`js/heme-workflow.js`, `js/heme-workflow-ui.js`)
+
+An editable copy of the HHM trees; Tab 4 is never changed by it. A workflow holds
+`diagnoses` (each with a `tree` of steps: `question` {q, yes, no} or a result —
+`panel` / `none` / `judgement`), `features` (targeted history → genes) and
+`unaffected` guidance. Because a step is either a question with two branches or a
+result, any edited tree is complete. Users can turn any result into a question and
+vice versa (`openHemeStep`), rename/add/remove diagnoses, and edit findings.
+
+- `originalHemeWorkflow()` — built from `hhmTrees`/`hhmOutcomes`/`hhmFeatures`.
+  Unedited, `evaluateHemeWorkflow()` must match `evaluateHHM()` on every path.
+- `hemeWorkflowDifferences()` — every change as a sentence, shown above results.
+- `validateHemeWorkflow()` — files, browser storage (`octane.localHemeWorkflows.v1`)
+  and Apply; file format `octane-heme-workflow`, schema 1.
+- The Run a case view reuses the HHM screen in `ui.js` through `hhmViews`
+  (`std` = Tab 4, `local` = this tab); the local view escapes workflow text.
 
 ### External Dependencies
 
@@ -172,7 +204,7 @@ All fonts and styling are local CSS in `index.html`; there is no Tailwind.
 ## Important Constraints
 
 - **No patient data persistence:** No backend, no cookies, and nothing about patients
-  is ever stored. The one exception to "no localStorage" is the Local Workflow tab,
-  which stores workflows (rules only, never patient data) — keep it that way.
+  is ever stored. The one exception to "no localStorage" is the two Local Workflow
+  tabs, which store workflows (rules only, never patient data) — keep it that way.
 - **Clinical accuracy matters:** Changes to eligibility criteria logic or germline recommendation rules must be treated carefully. The data objects (`dxCategories`, `contextGenes`, `hhmMatrix`, etc.) reflect clinical guidelines — don't modify them without explicit instruction.
 - **Prototype disclaimer:** A "not for clinical use" modal shows on every load. It lives in `index.html` and its dismiss button removes the node inline, so it works even if scripts fail — keep that property.

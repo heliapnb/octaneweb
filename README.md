@@ -13,6 +13,9 @@ Enter a gene and variant (cDNA notation) to get a recommendation on germline con
 **Tab 3 — Local Workflow**
 See the solid-tumour decision tree and edit it to match local criteria: add or remove genes, set or remove conditions for a gene, change the age cutoff or Box A. Run variants against your version; results and the PDF show which workflow was used and how it differs from the original. Save workflows on your computer (in the browser, with one as the default) or download them as a file to keep or share, and reset to the original at any time. No account needed, and nothing is sent anywhere.
 
+**Hematologic Local Workflow**
+An editable copy of the hematologic flowcharts: change questions and results, add or remove diagnoses, edit targeted history findings and guidance for unaffected individuals, run cases against your version, and save or share it — the same way as the solid-tumour local workflow.
+
 **Tab 4 — Hematologic Malignancies**
 Select a hematologic diagnosis and family history to see the recommended germline testing panel.
 

@@ -90,149 +90,124 @@ function resetEligibility() {
 
 // ─── HEMATOLOGIC MALIGNANCY (HHM) UI ─────────────────────────────────────────
 
-let hhmState = { dx: '', ageBand: '', syndrome: null, relatives: '', shared: null, features: {}, bmVariant: null, unaffRel: null, specimen: {} };
-
-function initHHM() {
-    const dxSel = document.getElementById('hhmDx');
-    if (!dxSel) return;
-    dxSel.innerHTML = '<option value="">Select diagnosis…</option>' +
-        hhmDiagnoses.map(d => `<option value="${d.key}">${d.label}${d.fn ? ` [${d.fn}]` : ''}</option>`).join('');
-    dxSel.value = hhmState.dx;
-    const notes = document.getElementById('hhmNotes');
-    if (notes) {
-        notes.innerHTML = '<div class="o-crit-label">Definitions</div>' +
-            Object.entries(hhmFootnotes).map(([n, t]) => `<p class="o-hhm-note"><sup>${n}</sup>${t}</p>`).join('');
+// The HHM screen serves two tabs: the original Hematologic Malignancies tab ('std')
+// and its local workflow ('local', registered by heme-workflow-ui.js). Each view has
+// its own element ids, answers and rules; text a view supplies is already HTML-safe.
+const hhmViews = {
+    std: {
+        ids: { dx: 'hhmDx', questions: 'hhmQuestions', result: 'hhmResult', print: 'hhmPrintSummary', notes: 'hhmNotes' },
+        state: { dx: '', answers: {}, features: {}, specimen: {} },
+        diagnoses: () => hhmDiagnoses,
+        evaluate: (dx, answers) => evaluateHHM(dx, answers),
+        features: () => hhmFeatures,
+        unaffected: () => hhmUnaffectedGuidance
     }
-    renderHHM();
+};
+
+function hhmNotesHtml() {
+    const list = items => `<ul class="o-hhm-list">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
+    return '<div class="o-crit-label">Definitions</div>' +
+        ['a', '2', '3', '*'].map(n => `<p class="o-hhm-note"><sup>${n}</sup>${hhmFootnotes[n]}</p>`).join('') +
+        `<div class="o-hhm-box"><div class="o-hhm-box-title">Box 2 — Somatic (bone marrow / blood NGS) findings: consider germline testing at any age</div>${list(hhmBox2)}</div>` +
+        `<div class="o-hhm-box"><div class="o-hhm-box-title">Items to confirm locally</div>${list(hhmConfirmLocally)}</div>` +
+        '<div class="o-crit-label" style="margin-top:18px;">References</div>' +
+        list(hhmReferences.map(r => `${r.text} <a href="${r.url}" target="_blank" rel="noopener">${r.url.replace('https://doi.org/', 'doi:')}</a>`));
 }
 
-// state setters (clear dependent answers when a parent answer changes)
-function setHHMDx(v)        { hhmState.dx = v; renderHHM(); }
-function setHHMAge(v)       { hhmState.ageBand = v; if (v !== '40to49') hhmState.syndrome = null; renderHHM(); }
-function setHHMSyndrome(v)  { hhmState.syndrome = v; renderHHM(); }
-function setHHMRelatives(v) { hhmState.relatives = v; if (v !== '1') hhmState.shared = null; renderHHM(); }
-function setHHMShared(v)    { hhmState.shared = v; renderHHM(); }
-function toggleHHMFeature(key, checked) { hhmState.features[key] = checked; renderHHMResult(); }
-function setHHMBMVariant(v) { hhmState.bmVariant = v; renderHHMResult(); }
-function setHHMUnaffRel(v)  { hhmState.unaffRel = v; renderHHM(); }
-function toggleHHMSpecimen(key, checked) { hhmState.specimen[key] = checked; renderHHMResult(); }
-
-function hhmSelect(label, setter, opts, cur) {
-    const options = '<option value="">Select…</option>' +
-        opts.map(([v, t]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
-    return `<div class="o-hhm-q"><div class="o-hhm-qlabel">${label}</div>
-        <div class="o-input-row"><select class="o-input" onchange="${setter}(this.value)">${options}</select></div></div>`;
+// (Re)build the diagnosis list and notes; keeps the selection if it still exists
+function initHHM(v = 'std') {
+    const view = hhmViews[v];
+    const dxSel = document.getElementById(view.ids.dx);
+    if (!dxSel) return;
+    const dxs = view.diagnoses();
+    if (view.state.dx && !dxs.some(d => d.key === view.state.dx)) view.state = { dx: '', answers: {}, features: {}, specimen: {} };
+    dxSel.innerHTML = '<option value="">Select diagnosis…</option>' +
+        dxs.map(d => `<option value="${d.key}">${d.label}${d.fn ? ` [${d.fn}]` : ''}</option>`).join('');
+    dxSel.value = view.state.dx;
+    const notes = document.getElementById(view.ids.notes);
+    if (notes) notes.innerHTML = hhmNotesHtml();
+    renderHHM(v);
 }
 
-function hhmYesNo(label, setter, cur) {
-    return `<div class="o-hhm-q"><div class="o-hhm-qlabel">${label}</div>
-        <div class="o-yn">
-          <button class="o-yn-btn${cur === true ? ' is-yes-on' : ''}" onclick="${setter}(true)">Yes</button>
-          <button class="o-yn-btn${cur === false ? ' is-no-on' : ''}" onclick="${setter}(false)">No</button>
-        </div></div>`;
+function setHHMDx(value, v = 'std') { const st = hhmViews[v].state; st.dx = value; st.answers = {}; renderHHM(v); }
+function setHHMAnswer(key, val, v = 'std') { hhmViews[v].state.answers[key] = val; renderHHM(v); }
+function toggleHHMFeature(key, checked, v = 'std') { hhmViews[v].state.features[key] = checked; renderHHMResult(v); }
+function toggleHHMSpecimen(key, checked, v = 'std') { hhmViews[v].state.specimen[key] = checked; renderHHMResult(v); }
+
+function hhmQuestion(q, answer, v) {
+    const crit = q.criteria ? `<ul class="o-qcrit">${q.criteria.map(c => `<li>${c}</li>`).join('')}</ul>` : '';
+    const note = q.note ? `<p class="o-cv-note">${q.note}</p>` : '';
+    return `<div class="o-hhm-qblock">
+        <div class="o-crit-label">${q.title}</div>
+        ${crit}
+        <div class="o-hhm-q"><div class="o-hhm-qlabel">${q.prompt}</div>
+            <div class="o-yn">
+              <button class="o-yn-btn${answer === 'yes' ? ' is-yes-on' : ''}" onclick="setHHMAnswer('${q.key}', 'yes', '${v}')">Yes</button>
+              <button class="o-yn-btn${answer === 'no' ? ' is-no-on' : ''}" onclick="setHHMAnswer('${q.key}', 'no', '${v}')">No</button>
+            </div></div>
+        ${note}
+    </div>`;
 }
 
-function hhmFeatureBlock() {
-    return '<div class="o-hhm-qblock"><div class="o-crit-label">Targeted personal or family history</div>'
-        + '<p class="o-hint" style="margin-bottom:8px;">Check any feature present in the patient or a blood relative — each adds genes to the recommendation.</p>'
-        + hhmFeatures.map(f =>
-            `<label class="o-hhm-check"><input type="checkbox" ${hhmState.features[f.key] ? 'checked' : ''} onchange="toggleHHMFeature('${f.key}', this.checked)"><span>${f.label}</span></label>`
+function hhmFeatureBlock(v) {
+    const st = hhmViews[v].state;
+    return '<div class="o-hhm-qblock"><div class="o-crit-label">Targeted personal and family history</div>'
+        + '<p class="o-hint" style="margin-bottom:8px;">Check any finding in the patient or a blood relative — the associated genes or syndromes are listed with the recommendation.</p>'
+        + hhmViews[v].features().map(f =>
+            `<label class="o-hhm-check"><input type="checkbox" ${st.features[f.key] ? 'checked' : ''} onchange="toggleHHMFeature('${f.key}', this.checked, '${v}')"><span>${f.label}</span></label>`
           ).join('')
         + '</div>';
 }
 
-function hhmSpecimenBlock() {
+function hhmSpecimenBlock(v) {
+    const st = hhmViews[v].state;
     return '<div class="o-hhm-qblock"><div class="o-crit-label">Specimen type</div>'
         + '<p class="o-hint" style="margin-bottom:8px;">Check all that apply. If a skin-biopsy or buccal scenario is present alongside a blood scenario, the skin biopsy or buccal swab is preferred.</p>'
         + hhmSpecimenScenarios.map(sc =>
-            `<label class="o-hhm-check"><input type="checkbox" ${hhmState.specimen[sc.key] ? 'checked' : ''} onchange="toggleHHMSpecimen('${sc.key}', this.checked)"><span>${sc.label}</span></label>`
+            `<label class="o-hhm-check"><input type="checkbox" ${st.specimen[sc.key] ? 'checked' : ''} onchange="toggleHHMSpecimen('${sc.key}', this.checked, '${v}')"><span>${sc.label}</span></label>`
           ).join('')
         + '</div>';
 }
 
-function renderHHM() {
-    const q = document.getElementById('hhmQuestions');
+function renderHHM(v = 'std') {
+    const view = hhmViews[v];
+    const q = document.getElementById(view.ids.questions);
     if (!q) return;
-    const s = hhmState;
+    const s = view.state;
 
-    if (!s.dx) { q.innerHTML = ''; document.getElementById('hhmResult').innerHTML = ''; return; }
+    if (!s.dx) { q.innerHTML = ''; document.getElementById(view.ids.result).innerHTML = ''; renderHHMPrintSummary(v); return; }
 
     let html = '';
-
-    if (s.dx === 'unaffected') {
-        html += '<div class="o-hhm-qblock"><div class="o-crit-label">Unaffected individual</div>';
-        html += hhmYesNo('Does a close relative have a bone-marrow variant that is suspicious of being germline?', 'setHHMUnaffRel', s.unaffRel);
-        html += '</div>';
-        html += hhmSpecimenBlock();
-        q.innerHTML = html;
-        renderHHMResult();
-        return;
+    if (s.dx !== 'unaffected') {
+        html += view.evaluate(s.dx, s.answers).questions.map(qq => hhmQuestion(qq, s.answers[qq.key], v)).join('');
+        html += hhmFeatureBlock(v);
     }
-
-    if (s.dx === 'multi') {
-        html += `<div class="o-hhm-qblock"><p class="o-hhm-qlabel" style="margin:0;">Any hematologic malignancy with ≥ 2 other primary cancers meets criteria on its own — personal and family history are not required.</p></div>`;
-    } else {
-        html += '<div class="o-hhm-qblock"><div class="o-crit-label">Personal history</div>';
-        html += hhmSelect('Age at diagnosis', 'setHHMAge',
-            [['under40', '< 40 years'], ['40to49', '40–49 years'], ['50plus', '≥ 50 years']], s.ageBand);
-        if (s.ageBand === '40to49') {
-            html += hhmYesNo('Are syndrome features present? (chromosome 7 aberrations, chronic low blood counts, immunodeficiency, cutaneous/mucocutaneous findings, or congenital anomalies)', 'setHHMSyndrome', s.syndrome);
-        }
-        html += '</div>';
-
-        html += '<div class="o-hhm-qblock"><div class="o-crit-label">Family history</div>';
-        html += hhmSelect('First/second-degree relatives with a hematologic diagnosis', 'setHHMRelatives',
-            [['0', 'None'], ['1', 'One relative'], ['2plus', 'Two or more relatives']], s.relatives);
-        if (s.relatives === '1') {
-            html += hhmYesNo('Does that relative share the clinical presentation / hematologic diagnosis?', 'setHHMShared', s.shared);
-        }
-        html += '</div>';
-
-        if (s.dx === 'aml' || s.dx === 'mpn') {
-            html += '<div class="o-hhm-qblock"><div class="o-crit-label">Bone marrow molecular findings</div>';
-            html += `<label class="o-hhm-check"><input type="checkbox" ${s.bmVariant ? 'checked' : ''} onchange="setHHMBMVariant(this.checked)"><span>A relevant pathogenic variant was detected in the bone marrow (e.g. ${hhmMyeloidBMVariantGenes.join(', ')})</span></label>`;
-            html += '</div>';
-        }
-    }
-
-    html += hhmFeatureBlock();
-    html += hhmSpecimenBlock();
+    html += hhmSpecimenBlock(v);
 
     q.innerHTML = html;
-    renderHHMResult();
+    renderHHMResult(v);
 }
 
 // Plain-text restatement of the entered case, shown only in the printed PDF
-// (the dropdowns and checkboxes themselves are hidden by the print stylesheet).
-function renderHHMPrintSummary() {
-    const el = document.getElementById('hhmPrintSummary');
+// (the buttons and checkboxes themselves are hidden by the print stylesheet).
+function renderHHMPrintSummary(v = 'std') {
+    const view = hhmViews[v];
+    const el = document.getElementById(view.ids.print);
     if (!el) return;
-    const s = hhmState;
+    const s = view.state;
     if (!s.dx) { el.innerHTML = ''; return; }
 
     const rows = [];
     const add = (label, value) => { if (value) rows.push({ label, value }); };
-    const yn = v => v === true ? 'Yes' : (v === false ? 'No' : '');
 
-    const dx = hhmDiagnoses.find(d => d.key === s.dx);
+    const dx = view.diagnoses().find(d => d.key === s.dx);
     add('Diagnosis', dx ? dx.label : s.dx);
-
-    if (s.dx === 'unaffected') {
-        add('Relative with bone-marrow variant suspicious of germline', yn(s.unaffRel));
-    } else if (s.dx !== 'multi') {
-        add('Age at diagnosis', { under40: '< 40 years', '40to49': '40–49 years', '50plus': '≥ 50 years' }[s.ageBand]);
-        add('Syndrome features present', yn(s.syndrome));
-        add('Relatives with a hematologic diagnosis',
-            { '0': 'None', '1': 'One relative', '2plus': 'Two or more relatives' }[s.relatives]);
-        add('Relative shares the presentation', yn(s.shared));
-        if (s.dx === 'aml' || s.dx === 'mpn') {
-            add('Relevant pathogenic variant in bone marrow', s.bmVariant ? 'Yes' : '');
-        }
+    if (s.dx !== 'unaffected') {
+        view.evaluate(s.dx, s.answers).questions.forEach(q =>
+            add(q.prompt, { yes: 'Yes', no: 'No' }[s.answers[q.key]]));
+        const feats = view.features().filter(f => s.features[f.key]).map(f => f.label);
+        if (feats.length) add('Targeted history', feats.join('; '));
     }
-
-    const feats = hhmFeatures.filter(f => s.features[f.key]).map(f => f.label);
-    if (feats.length) add('Targeted history', feats.join('; '));
-
     const specs = hhmSpecimenScenarios.filter(sc => s.specimen[sc.key]).map(sc => sc.label);
     if (specs.length) add('Specimen scenario(s)', specs.join('; '));
 
@@ -240,72 +215,50 @@ function renderHHMPrintSummary() {
         rows.map(r => `<div class="o-psum-row"><div class="o-psum-label">${r.label}</div><div class="o-psum-value">${r.value}</div></div>`).join('');
 }
 
-function hhmSelectedGenes() {
-    const genes = [];
-    hhmFeatures.forEach(f => {
-        if (hhmState.features[f.key]) f.genes.forEach(g => { if (!genes.includes(g)) genes.push(g); });
-    });
-    return genes;
-}
-
-function renderHHMResult() {
-    const res = document.getElementById('hhmResult');
+function renderHHMResult(v = 'std') {
+    const view = hhmViews[v];
+    const res = document.getElementById(view.ids.result);
     if (!res) return;
-    const s = hhmState;
+    const s = view.state;
 
     let baseHtml = '';
     let notOffered = false; // when true, a specimen recommendation is irrelevant
     if (s.dx === 'unaffected') {
-        if (s.unaffRel === true) {
-            baseHtml = `<div class="o-verdict is-success fade-in">
-                <span class="o-verdict-badge">Targeted testing</span>
-                <span class="o-verdict-text">Panel testing is not routinely offered to unaffected individuals, but targeted testing for the relative's bone-marrow variant may be offered.</span></div>`;
-        } else {
-            notOffered = true;
-            baseHtml = `<div class="o-verdict is-danger fade-in">
-                <span class="o-verdict-badge">Not offered</span>
-                <span class="o-verdict-text">Panel testing is not typically offered for unaffected individuals.</span></div>`;
-        }
-    } else if ((s.dx === 'aml' || s.dx === 'mpn') && s.bmVariant === true) {
-        // Myeloid malignancy with a relevant bone-marrow variant → IBMF (independent trigger)
-        baseHtml = `<div class="o-verdict is-success fade-in">
-            <span class="o-verdict-badge">Recommended Panel</span>
-            <span class="o-verdict-text">${HHM_IBMF}</span></div>
-            <p class="o-hhm-result-note">Relevant pathogenic variant detected in the bone marrow of a myeloid malignancy.</p>`;
+        baseHtml = `<div class="o-hhm-box is-result fade-in">
+            <div class="o-hhm-box-title">Unaffected individuals and donors</div>
+            <ul class="o-hhm-list">${view.unaffected().map(t => `<li>${t}</li>`).join('')}</ul></div>`;
     } else if (s.dx) {
-        const col = s.dx === 'multi' ? 'A' : computeHHMColumn(s);
-        if (col === 'NONE') {
+        const { outcome } = view.evaluate(s.dx, s.answers);
+        if (outcome?.notRequired) {
             notOffered = true;
             baseHtml = `<div class="o-verdict is-danger fade-in">
-                <span class="o-verdict-badge">Criteria not met</span>
-                <span class="o-verdict-text">This personal/family-history scenario does not meet criteria for hereditary hematologic testing.</span></div>`;
-        } else if (col !== null) {
-            const cell = computeHHM(s.dx, col);
-            if (!cell || cell.na) {
-                notOffered = true;
-                baseHtml = `<div class="o-verdict is-danger fade-in">
-                    <span class="o-verdict-badge">N/A</span>
-                    <span class="o-verdict-text">No hereditary panel is indicated for this diagnosis at this history level.</span></div>`;
-            } else {
-                const note = cell.note ? `<p class="o-hhm-result-note">${cell.note}</p>` : '';
-                baseHtml = `<div class="o-verdict is-success fade-in">
-                    <span class="o-verdict-badge">Recommended Panel</span>
-                    <span class="o-verdict-text">${cell.panel}</span></div>${note}`;
-            }
+                <span class="o-verdict-badge">Not required</span>
+                <span class="o-verdict-text">Testing is not required — low likelihood of HHM.</span></div>`;
+        } else if (outcome?.judgement) {
+            baseHtml = `<div class="o-verdict is-warn fade-in">
+                <span class="o-verdict-badge">Clinical judgement</span>
+                <span class="o-verdict-text">Refer to clinical judgement.${outcome.text ? ` ${outcome.text}` : ''}</span></div>`;
+        } else if (outcome) {
+            const detail = outcome.detail ? `: ${outcome.detail}` : '';
+            const star = outcome.star ? `<p class="o-hhm-result-note">${hhmFootnotes['*']}</p>` : '';
+            baseHtml = `<div class="o-verdict is-success fade-in">
+                <span class="o-verdict-badge">Testing recommended</span>
+                <span class="o-verdict-text">${outcome.panel}${detail}</span></div>${star}`;
         }
     }
 
-    // Feature-driven gene additions (not for unaffected individuals)
+    // Targeted-history findings (not for unaffected individuals)
     let extraHtml = '';
     if (s.dx && s.dx !== 'unaffected') {
-        const extra = hhmSelectedGenes();
-        if (extra.length) {
-            extraHtml = `<div class="o-hhm-extra fade-in"><span class="o-hhm-extra-label">If performing germline testing, it is recommended to include the following genes based on targeted history:</span> ${extra.join(', ')}</div>`;
-        }
+        const checked = view.features().filter(f => s.features[f.key]);
+        const genes = [...new Set(checked.flatMap(f => f.genes))];
+        const noGenes = checked.filter(f => !f.genes.length).map(f => f.label);
+        if (genes.length) extraHtml += `<div class="o-hhm-extra fade-in"><span class="o-hhm-extra-label">If performing germline testing, make sure the following genes or syndromes are covered, based on targeted history:</span> ${genes.join(', ')}</div>`;
+        if (noGenes.length) extraHtml += `<div class="o-hhm-extra fade-in"><span class="o-hhm-extra-label">Also noted for genetics review:</span> ${noGenes.join('; ')}</div>`;
     }
 
     // Specimen recommendation, highest-priority scenario wins. Omitted when
-    // testing is not offered, since the specimen is irrelevant in that case.
+    // testing is not required, since the specimen is irrelevant in that case.
     let specimenHtml = '';
     const spec = notOffered ? null : computeHHMSpecimen(s.specimen);
     if (spec) {
@@ -316,15 +269,16 @@ function renderHHMResult() {
         specimenHtml = `<div class="o-hhm-extra fade-in"><span class="o-hhm-extra-label">Recommended specimen:</span> ${spec.name}</div>${counsel}${pref}`;
     }
 
-    res.innerHTML = baseHtml + extraHtml + specimenHtml;
-    renderHHMPrintSummary();
+    const header = view.header && s.dx ? view.header() : '';
+    res.innerHTML = header + baseHtml + extraHtml + specimenHtml;
+    renderHHMPrintSummary(v);
 }
 
-function resetHHM() {
-    hhmState = { dx: '', ageBand: '', syndrome: null, relatives: '', shared: null, features: {}, bmVariant: null, unaffRel: null, specimen: {} };
-    const dxSel = document.getElementById('hhmDx');
+function resetHHM(v = 'std') {
+    hhmViews[v].state = { dx: '', answers: {}, features: {}, specimen: {} };
+    const dxSel = document.getElementById(hhmViews[v].ids.dx);
     if (dxSel) dxSel.value = '';
-    renderHHM();
+    renderHHM(v);
 }
 
 initHHM();

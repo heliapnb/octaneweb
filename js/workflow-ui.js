@@ -4,17 +4,6 @@
 // this browser's storage), and the "Run variants" view, which reuses the germline
 // UI in ui.js as the 'local' view.
 
-const wfState = {
-    active: originalWorkflow(),  // the rules the Run variants view follows
-    savedId: null,               // saved copy the active workflow was opened from / saved as
-    draft: null,                 // copy being edited; null when not editing
-    view: 'tree',                // 'tree' | 'run'
-    notice: null,                // { kind: 'info' | 'error', html }
-    editErrors: [],              // shown in the edit bar after a failed Apply
-    addErrors: {},               // per list: html shown under its "Add gene" box
-    pendingAdd: {}               // per list: unrecognised gene awaiting "Add anyway"
-};
-
 germlineViews.local = {
     ids: { rows: 'lVariantRows', cards: 'lVariantCards', empty: 'lEmptyState', content: 'lResultContent' },
     states: [],
@@ -78,25 +67,59 @@ function refreshLocalResults() {
     if (germlineViews.local.states.length) updateResultsPanel('local');
 }
 
-function wfNotice(kind, html) { wfState.notice = { kind, html }; }
+// ── Shared by every local-workflow tab ──
+// The active-workflow bar, saving (browser storage and files), defaults, reset and the
+// edit → apply/cancel lifecycle work the same for each kind of workflow. A kind
+// registers an adapter: 'solid' below, 'heme' in heme-workflow-ui.js. Functions take
+// the kind as their last argument, defaulting to 'solid'.
 
-// ── Active-workflow bar: status, saving, loading, reset ──
+const WF = {};
 
-function isActiveSaved(store = readWorkflowStore()) {
-    const s = store.saved.find(x => x.id === wfState.savedId);
-    return !!s && JSON.stringify(s.workflow) === JSON.stringify(wfState.active);
+function registerWorkflowKind(k, adapter) {
+    WF[k] = adapter;
+    adapter.state = {
+        active: adapter.original(),  // the rules the run view follows
+        savedId: null,               // saved copy the active workflow was opened from / saved as
+        draft: null,                 // copy being edited; null when not editing
+        view: 'tree',                // 'tree' | 'run'
+        notice: null,                // { kind: 'info' | 'error', html }
+        editErrors: [],              // shown in the edit bar after a failed Apply
+        addErrors: {},
+        pendingAdd: {}
+    };
+    // Open the default workflow saved on this computer, if any
+    const st = adapter.state;
+    const store = wfStore(k);
+    const def = store.saved.find(x => x.id === store.defaultId);
+    if (def) {
+        st.active = cloneData(def.workflow);
+        st.savedId = def.id;
+        wfNotice('info', `Opened your default workflow “${escHtml(def.workflow.name)}”.`, k);
+    }
 }
 
-function renderWorkflowBar() {
-    const el = document.getElementById('wfBar');
+const wfStore = k => readWorkflowStore(WF[k].storeKey, WF[k].validate);
+const wfIsOriginal = (wf, k) => WF[k].differences(wf).length === 0;
+
+function wfNotice(kind, html, k = 'solid') { WF[k].state.notice = { kind, html }; }
+
+function isActiveSaved(store, k = 'solid') {
+    const st = WF[k].state;
+    const s = (store || wfStore(k)).saved.find(x => x.id === st.savedId);
+    return !!s && JSON.stringify(s.workflow) === JSON.stringify(st.active);
+}
+
+function renderWorkflowBar(k = 'solid') {
+    const A = WF[k], st = A.state;
+    const el = document.getElementById(A.ids.bar);
     if (!el) return;
-    const wf = wfState.active;
-    const store = readWorkflowStore();
-    const original = isOriginalRules(wf);
-    const saved = isActiveSaved(store);
-    const isDefault = saved && store.defaultId === wfState.savedId;
-    const editing = !!wfState.draft;
-    const nDiffs = workflowDifferences(wf).length;
+    const wf = st.active;
+    const store = wfStore(k);
+    const original = wfIsOriginal(wf, k);
+    const saved = isActiveSaved(store, k);
+    const isDefault = saved && store.defaultId === st.savedId;
+    const editing = !!st.draft;
+    const nDiffs = A.differences(wf).length;
 
     const meta = [
         original ? 'Built-in flowchart, unchanged'
@@ -109,35 +132,35 @@ function renderWorkflowBar() {
     // `disabled` is false or the reason the button can't be used right now, which is
     // shown above its usual explanation
     const actions = [
-        wfButton('Save on this computer', 'saveActiveWorkflow()',
+        wfButton('Save on this computer', `saveActiveWorkflow('${k}')`,
             editing ? TIP_FINISH_EDIT : original ? 'The original workflow is built in, so there is nothing to save.' : saved && 'This workflow is already saved on this computer.',
             TIPS.save),
         isDefault
-            ? wfButton('Stop using as default', 'clearDefaultWorkflow()', editing && TIP_FINISH_EDIT, TIPS.stopDefault)
-            : wfButton('Set as default', 'setDefaultWorkflow()',
+            ? wfButton('Stop using as default', `clearDefaultWorkflow('${k}')`, editing && TIP_FINISH_EDIT, TIPS.stopDefault)
+            : wfButton('Set as default', `setDefaultWorkflow('${k}')`,
                 editing ? TIP_FINISH_EDIT : original && 'The original workflow already opens when no default is set.', TIPS.setDefault),
-        wfButton('Download file', 'downloadWorkflow()', editing && TIP_FINISH_EDIT, TIPS.download, 'is-primary'),
-        wfButton('Load file…', 'chooseWorkflowFile()', false, TIPS.load),
-        wfButton('Reset to original', 'resetToOriginal()', original && !editing && 'You are already using the original workflow.', TIPS.reset)
+        wfButton('Download file', `downloadWorkflow('${k}')`, editing && TIP_FINISH_EDIT, TIPS.download, 'is-primary'),
+        wfButton('Load file…', `chooseWorkflowFile('${k}')`, false, TIPS.load),
+        wfButton('Reset to original', `resetToOriginal('${k}')`, original && !editing && 'You are already using the original workflow.', TIPS.reset)
     ].join('');
 
     const savedRows = store.saved.map(s => {
         const tags = [
             s.id === store.defaultId ? '<span class="o-wf-tag">Default</span>' : '',
-            s.id === wfState.savedId ? '<span class="o-wf-tag is-open">Open</span>' : ''
+            s.id === st.savedId ? '<span class="o-wf-tag is-open">Open</span>' : ''
         ].join('');
         return `<div class="o-wf-saved-row">
             <div class="o-wf-saved-name">${escHtml(s.workflow.name)}${tags}
                 <span class="o-wf-saved-date">${s.workflow.edited ? `edited ${fmtDate(s.workflow.edited)}` : ''}</span></div>
             <div class="o-wf-saved-actions o-wf-noprint">
-                ${wfButton('Open', `openSavedWorkflow('${s.id}')`, s.id === wfState.savedId && saved && 'This workflow is already open.', TIPS.open)}
-                ${s.id === store.defaultId ? '' : wfButton('Make default', `makeSavedDefault('${s.id}')`, false, TIPS.setDefault)}
-                ${wfButton('Delete', `deleteSavedWorkflow('${s.id}')`, false, TIPS.remove)}
+                ${wfButton('Open', `openSavedWorkflow('${s.id}', '${k}')`, s.id === st.savedId && saved && 'This workflow is already open.', TIPS.open)}
+                ${s.id === store.defaultId ? '' : wfButton('Make default', `makeSavedDefault('${s.id}', '${k}')`, false, TIPS.setDefault)}
+                ${wfButton('Delete', `deleteSavedWorkflow('${s.id}', '${k}')`, false, TIPS.remove)}
             </div>
         </div>`;
     }).join('');
 
-    const n = wfState.notice;
+    const n = st.notice;
     el.innerHTML = `
         <div class="o-wf-bar">
             <div class="o-wf-bar-main">
@@ -176,7 +199,7 @@ const TIPS = {
     reset: 'Switches this tab back to the built-in OCTANE flowchart. Saved workflows and downloaded files are not deleted.',
     open: 'Makes this saved workflow the active one.',
     remove: 'Removes this workflow from this browser. This cannot be undone — a downloaded copy of the file is not affected.',
-    apply: 'Makes the Run variants view follow your edited decision tree. This does not save it — save it on this computer or download the file afterwards.',
+    apply: 'Makes the run view follow your edited decision tree. This does not save it — save it on this computer or download the file afterwards.',
     edit: 'Add or remove genes, change a gene’s conditions, the age cutoff or Box A. Nothing changes until you click Apply changes.'
 };
 
@@ -187,180 +210,185 @@ function wfButton(label, onclick, disabledReason, tip, cls = '', btnClass = 'o-w
     </span>`;
 }
 
-function confirmDiscardDraft() {
-    return !wfState.draft || confirm('Discard your unapplied changes to the decision tree?');
+function confirmDiscardDraft(k = 'solid') {
+    return !WF[k].state.draft || confirm('Discard your unapplied changes to the decision tree?');
 }
 
-function setActiveWorkflow(wf, savedId) {
-    wfState.active = wf;
-    wfState.savedId = savedId;
-    wfState.draft = null;
-    wfState.editErrors = [];
-    wfState.addErrors = {};
-    wfState.pendingAdd = {};
-    renderWorkflowTab();
-    refreshLocalResults();
+function setActiveWorkflow(wf, savedId, k = 'solid') {
+    const A = WF[k], st = A.state;
+    st.active = wf;
+    st.savedId = savedId;
+    st.draft = null;
+    st.editErrors = [];
+    st.addErrors = {};
+    st.pendingAdd = {};
+    A.renderTab();
+    A.refreshResults();
 }
 
 const STORAGE_BLOCKED = 'This browser did not allow the workflow to be saved (storage may be turned off, for example in a private window). Use “Download file” instead.';
 
-function saveActiveWorkflow() {
-    const store = readWorkflowStore();
-    const wf = cloneData(wfState.active);
-    let id = store.saved.some(s => s.id === wfState.savedId) ? wfState.savedId : null;
+function saveActiveWorkflow(k = 'solid') {
+    const A = WF[k], st = A.state;
+    const store = wfStore(k);
+    const wf = cloneData(st.active);
+    let id = store.saved.some(s => s.id === st.savedId) ? st.savedId : null;
     if (id) store.saved = store.saved.map(s => s.id === id ? { id, workflow: wf } : s);
     else {
         id = 'wf' + Date.now().toString(36);
         store.saved.push({ id, workflow: wf });
     }
-    if (!writeWorkflowStore(store)) {
-        wfNotice('error', STORAGE_BLOCKED);
-        renderWorkflowBar();
+    if (!writeWorkflowStore(store, A.storeKey)) {
+        wfNotice('error', STORAGE_BLOCKED, k);
+        renderWorkflowBar(k);
         return false;
     }
-    wfState.savedId = id;
-    wfNotice('info', `Saved “${escHtml(wf.name)}” on this computer. It is kept in this browser only and will be lost if browser data is cleared — <strong>download the file as well</strong> to keep a permanent copy.`);
-    renderWorkflowBar();
+    st.savedId = id;
+    wfNotice('info', `Saved “${escHtml(wf.name)}” on this computer. It is kept in this browser only and will be lost if browser data is cleared — <strong>download the file as well</strong> to keep a permanent copy.`, k);
+    renderWorkflowBar(k);
     return true;
 }
 
-function setDefaultWorkflow() {
-    if (!isActiveSaved() && !saveActiveWorkflow()) return;
-    makeSavedDefault(wfState.savedId);
+function setDefaultWorkflow(k = 'solid') {
+    if (!isActiveSaved(null, k) && !saveActiveWorkflow(k)) return;
+    makeSavedDefault(WF[k].state.savedId, k);
 }
 
-function makeSavedDefault(id) {
-    const store = readWorkflowStore();
+function makeSavedDefault(id, k = 'solid') {
+    const A = WF[k];
+    const store = wfStore(k);
     const s = store.saved.find(x => x.id === id);
     if (!s) return;
     store.defaultId = id;
-    if (!writeWorkflowStore(store)) wfNotice('error', STORAGE_BLOCKED);
-    else wfNotice('info', `“${escHtml(s.workflow.name)}” will open automatically in this tab on this browser and computer. The original Solid Tumour tab is not affected. If browser data is cleared the default is lost — <strong>download the file as well</strong>.`);
-    renderWorkflowBar();
+    if (!writeWorkflowStore(store, A.storeKey)) wfNotice('error', STORAGE_BLOCKED, k);
+    else wfNotice('info', `“${escHtml(s.workflow.name)}” will open automatically in this tab on this browser and computer. The original ${A.sectionName} is not affected. If browser data is cleared the default is lost — <strong>download the file as well</strong>.`, k);
+    renderWorkflowBar(k);
 }
 
-function clearDefaultWorkflow() {
-    const store = readWorkflowStore();
+function clearDefaultWorkflow(k = 'solid') {
+    const store = wfStore(k);
     store.defaultId = null;
-    if (!writeWorkflowStore(store)) wfNotice('error', STORAGE_BLOCKED);
-    else wfNotice('info', 'No default is set — this tab will open with the original OCTANE workflow next time.');
-    renderWorkflowBar();
+    if (!writeWorkflowStore(store, WF[k].storeKey)) wfNotice('error', STORAGE_BLOCKED, k);
+    else wfNotice('info', 'No default is set — this tab will open with the original workflow next time.', k);
+    renderWorkflowBar(k);
 }
 
-function openSavedWorkflow(id) {
-    const s = readWorkflowStore().saved.find(x => x.id === id);
-    if (!s || !confirmDiscardDraft()) return;
-    if (wfState.savedId !== id && !isOriginalRules(wfState.active) && !isActiveSaved()
+function openSavedWorkflow(id, k = 'solid') {
+    const st = WF[k].state;
+    const s = wfStore(k).saved.find(x => x.id === id);
+    if (!s || !confirmDiscardDraft(k)) return;
+    if (st.savedId !== id && !wfIsOriginal(st.active, k) && !isActiveSaved(null, k)
         && !confirm('The current workflow is not saved. Open another one anyway?')) return;
-    wfNotice('info', `Opened “${escHtml(s.workflow.name)}”.`);
-    setActiveWorkflow(cloneData(s.workflow), id);
+    wfNotice('info', `Opened “${escHtml(s.workflow.name)}”.`, k);
+    setActiveWorkflow(cloneData(s.workflow), id, k);
 }
 
-function deleteSavedWorkflow(id) {
-    const store = readWorkflowStore();
+function deleteSavedWorkflow(id, k = 'solid') {
+    const A = WF[k];
+    const store = wfStore(k);
     const s = store.saved.find(x => x.id === id);
     if (!s) return;
     if (!confirm(`Delete “${s.workflow.name}” from this computer? This cannot be undone. (A downloaded copy of the file, if you have one, is not affected.)`)) return;
     store.saved = store.saved.filter(x => x.id !== id);
     if (store.defaultId === id) store.defaultId = null;
-    if (!writeWorkflowStore(store)) wfNotice('error', STORAGE_BLOCKED);
-    else wfNotice('info', `Deleted “${escHtml(s.workflow.name)}” from this computer.`);
-    if (wfState.savedId === id) wfState.savedId = null;
-    renderWorkflowBar();
+    if (!writeWorkflowStore(store, A.storeKey)) wfNotice('error', STORAGE_BLOCKED, k);
+    else wfNotice('info', `Deleted “${escHtml(s.workflow.name)}” from this computer.`, k);
+    if (A.state.savedId === id) A.state.savedId = null;
+    renderWorkflowBar(k);
 }
 
-function downloadWorkflow() {
-    const wf = wfState.active;
+function downloadWorkflow(k = 'solid') {
+    const A = WF[k];
+    const wf = A.state.active;
     const blob = new Blob([JSON.stringify(wf, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = workflowFileName(wf);
+    a.download = workflowFileName(wf, A.fileSuffix);
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function chooseWorkflowFile() {
-    if (!confirmDiscardDraft()) return;
-    document.getElementById('wfFileInput').click();
+function chooseWorkflowFile(k = 'solid') {
+    if (!confirmDiscardDraft(k)) return;
+    document.getElementById(WF[k].ids.file).click();
 }
 
-async function loadWorkflowFile(input) {
+async function loadWorkflowFile(input, k = 'solid') {
+    const A = WF[k];
     const file = input.files[0];
     input.value = '';
     if (!file) return;
-    const fail = html => { wfNotice('error', html); renderWorkflowBar(); };
+    const fail = html => { wfNotice('error', html, k); renderWorkflowBar(k); };
     if (file.size > 500000) return fail('That file is too large to be a workflow file.');
     let obj;
     try { obj = JSON.parse(await file.text()); } catch (e) { return fail('That file could not be read as a workflow file.'); }
-    const check = validateWorkflow(obj);
+    const check = A.validate(obj);
     if (!check.ok) return fail(`That workflow file could not be loaded:<ul>${check.errors.map(e => `<li>${escHtml(e)}</li>`).join('')}</ul>`);
-    wfNotice('info', `Loaded “${escHtml(check.workflow.name)}” from file. Save it on this computer if you want it available next time.`);
-    setActiveWorkflow(check.workflow, null);
+    wfNotice('info', `Loaded “${escHtml(check.workflow.name)}” from file. Save it on this computer if you want it available next time.`, k);
+    setActiveWorkflow(check.workflow, null, k);
 }
 
-function resetToOriginal() {
-    if (!confirmDiscardDraft()) return;
-    if (!wfState.draft && !isActiveSaved() && !isOriginalRules(wfState.active)
+function resetToOriginal(k = 'solid') {
+    const A = WF[k], st = A.state;
+    if (!confirmDiscardDraft(k)) return;
+    if (!st.draft && !isActiveSaved(null, k) && !wfIsOriginal(st.active, k)
         && !confirm('The current workflow is not saved. Switch to the original anyway? (Download or save it first to keep it.)')) return;
-    const store = readWorkflowStore();
+    const store = wfStore(k);
     wfNotice('info', store.defaultId
-        ? 'Switched to the original OCTANE workflow. Your default workflow will still open next time — use “Stop using as default” on it to change that.'
-        : 'Switched to the original OCTANE workflow.');
-    setActiveWorkflow(originalWorkflow(), null);
+        ? `Switched to the ${A.originalName}. Your default workflow will still open next time — use “Stop using as default” on it to change that.`
+        : `Switched to the ${A.originalName}.`, k);
+    setActiveWorkflow(A.original(), null, k);
 }
 
-// ── Editing ──
-
-const draftList = kind => kind === 'main' ? wfState.draft.mainList : wfState.draft.ageList;
-const originalEntry = (kind, gene) =>
-    (kind === 'main' ? originalWorkflow().mainList : originalWorkflow().ageList).find(e => e.gene === gene);
-const sortList = list => list.sort((a, b) => a.gene.localeCompare(b.gene));
-
-function startWorkflowEdit() {
-    wfState.draft = cloneData(wfState.active);
-    if (wfState.draft.name === ORIGINAL_WORKFLOW_NAME) wfState.draft.name = '';
-    wfState.editErrors = [];
-    wfState.notice = null;
-    renderWorkflowTab();
+function startWorkflowEdit(k = 'solid') {
+    const A = WF[k], st = A.state;
+    st.draft = cloneData(st.active);
+    if (st.draft.name === A.originalName) st.draft.name = '';
+    st.editErrors = [];
+    st.notice = null;
+    A.renderTab();
 }
 
-function cancelWorkflowEdit() {
-    const d = { ...wfState.draft, name: wfState.active.name };
-    if (JSON.stringify(d) !== JSON.stringify(wfState.active) && !confirm('Discard your unapplied changes to the decision tree?')) return;
-    wfState.draft = null;
-    wfState.addErrors = {};
-    wfState.pendingAdd = {};
-    renderWorkflowTab();
+function cancelWorkflowEdit(k = 'solid') {
+    const A = WF[k], st = A.state;
+    const d = { ...st.draft, name: st.active.name };
+    if (JSON.stringify(d) !== JSON.stringify(st.active) && !confirm('Discard your unapplied changes to the decision tree?')) return;
+    st.draft = null;
+    st.addErrors = {};
+    st.pendingAdd = {};
+    A.renderTab();
 }
 
-function applyWorkflowEdit() {
-    const d = cloneData(wfState.draft);
+function applyWorkflowEdit(k = 'solid') {
+    const A = WF[k], st = A.state;
+    const d = cloneData(st.draft);
     d.name = (d.name || '').trim();
-    const original = isOriginalRules(d);
-    if (original && !d.name) d.name = ORIGINAL_WORKFLOW_NAME;
-    if (!original && (!d.name || d.name === ORIGINAL_WORKFLOW_NAME)) {
-        wfState.editErrors = ['Give your local workflow a name, so results and PDFs show which rules were used.'];
-        renderWorkflowTree();
+    const original = wfIsOriginal(d, k);
+    if (original && !d.name) d.name = A.originalName;
+    if (!original && (!d.name || d.name === A.originalName)) {
+        st.editErrors = ['Give your local workflow a name, so results and PDFs show which rules were used.'];
+        A.renderTree();
         return;
     }
     d.edited = new Date().toISOString();
-    const check = validateWorkflow(d);
+    const check = A.validate(d);
     if (!check.ok) {
-        wfState.editErrors = check.errors;
-        renderWorkflowTree();
+        st.editErrors = check.errors;
+        A.renderTree();
         return;
     }
-    const savedId = wfState.savedId;
-    if (original && d.name === ORIGINAL_WORKFLOW_NAME) {
-        wfNotice('info', 'The decision tree matches the original OCTANE workflow.');
-        setActiveWorkflow(originalWorkflow(), null);
+    if (original && d.name === A.originalName) {
+        wfNotice('info', 'The decision tree matches the original workflow.', k);
+        setActiveWorkflow(A.original(), null, k);
         return;
     }
-    wfNotice('info', 'Changes applied — the Run variants view now follows this workflow. It is not saved yet: <strong>download the file</strong> to keep a permanent copy, and/or save it on this computer.');
-    setActiveWorkflow(check.workflow, savedId);
+    wfNotice('info', `Changes applied — the ${A.runName} view now follows this workflow. It is not saved yet: <strong>download the file</strong> to keep a permanent copy, and/or save it on this computer.`, k);
+    setActiveWorkflow(check.workflow, st.savedId, k);
 }
+
+// ── Solid-tumour editing ──
 
 function removeWorkflowGene(kind, gene) {
     const list = draftList(kind);
@@ -734,14 +762,23 @@ function geneEdDone() {
 
 // ── Init ──
 
-(function initWorkflowTab() {
-    const store = readWorkflowStore();
-    const def = store.saved.find(s => s.id === store.defaultId);
-    if (def) {
-        wfState.active = cloneData(def.workflow);
-        wfState.savedId = def.id;
-        wfNotice('info', `Opened your default workflow “${escHtml(def.workflow.name)}”.`);
-    }
-    initVariantInput('local');
-    renderWorkflowTab();
-})();
+registerWorkflowKind('solid', {
+    original: originalWorkflow,
+    originalName: ORIGINAL_WORKFLOW_NAME,
+    validate: validateWorkflow,
+    differences: workflowDifferences,
+    storeKey: WORKFLOW_STORE_KEY,
+    fileSuffix: '.octane-workflow.json',
+    sectionName: 'Solid Tumour section',
+    runName: 'Run variants',
+    ids: { bar: 'wfBar', file: 'wfFileInput' },
+    renderTab: () => renderWorkflowTab(),
+    renderTree: () => renderWorkflowTree(),
+    refreshResults: () => refreshLocalResults()
+});
+// The solid-tumour editor below reads its state through these names
+const wfState = WF.solid.state;
+const draftList = kind => kind === 'main' ? wfState.draft.mainList : wfState.draft.ageList;
+
+initVariantInput('local');
+renderWorkflowTab();

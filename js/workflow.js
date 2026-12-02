@@ -418,14 +418,14 @@ function evaluateWorkflowVariant(wf, state) {
 
 const WORKFLOW_STORE_KEY = 'octane.localWorkflows.v1';
 
-function readWorkflowStore() {
+function readWorkflowStore(key = WORKFLOW_STORE_KEY, validate = validateWorkflow) {
     const empty = { saved: [], defaultId: null };
     try {
-        const raw = localStorage.getItem(WORKFLOW_STORE_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) return empty;
         const data = JSON.parse(raw);
         const saved = (Array.isArray(data?.saved) ? data.saved : [])
-            .map(s => ({ id: typeof s?.id === 'string' ? s.id : '', check: validateWorkflow(s?.workflow) }))
+            .map(s => ({ id: typeof s?.id === 'string' ? s.id : '', check: validate(s?.workflow) }))
             .filter(s => s.id && s.check.ok)
             .map(s => ({ id: s.id, workflow: s.check.workflow }));
         const defaultId = saved.some(s => s.id === data.defaultId) ? data.defaultId : null;
@@ -435,14 +435,14 @@ function readWorkflowStore() {
     }
 }
 
-function writeWorkflowStore(store) {
+function writeWorkflowStore(store, key = WORKFLOW_STORE_KEY) {
     try {
-        localStorage.setItem(WORKFLOW_STORE_KEY, JSON.stringify(store));
+        localStorage.setItem(key, JSON.stringify(store));
         return true;
     } catch (e) {
         return false;
     }
 }
 
-const workflowFileName = wf =>
-    (wf.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'workflow') + '.octane-workflow.json';
+const workflowFileName = (wf, suffix = '.octane-workflow.json') =>
+    (wf.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'workflow') + suffix;

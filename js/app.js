@@ -22,7 +22,7 @@
 
 // --- TAB NAVIGATION ---
 function switchTab(t) {
-    ['eligibility', 'germline', 'local', 'hhm', 'faq', 'about'].forEach(id => {
+    ['eligibility', 'germline', 'local', 'hhm', 'hlocal', 'faq', 'about'].forEach(id => {
         const tab = document.getElementById(`tab-${id}`);
         const sec = document.getElementById(`sec-${id}`);
         if (tab) tab.classList.toggle('on', id === t);
