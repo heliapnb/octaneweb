@@ -1555,6 +1555,50 @@
     .o-wf-radio { display: flex; gap: 8px; align-items: baseline; font-size: 14px; margin-top: 6px; cursor: pointer; }
 
 
+
+    /* Sub-items in the sidebar (each tool's local workflow) */
+    .o-nav-item.is-sub { padding-left: 30px; font-size: 13px; }
+    .o-shell.is-collapsed .o-nav-item.is-sub { padding-left: 0; }
+
+    /* Hematologic local workflow: per-diagnosis Yes/No trees */
+    .o-ht-legend { font-size: 13px; color: var(--mute); font-style: italic; margin-bottom: 12px; }
+    .o-ht-dx { border: 1px solid #1f4e79; background: var(--bg-card); margin-bottom: 16px; }
+    .o-ht-dx-head {
+      display: flex; align-items: center; gap: 8px;
+      background: #1f4e79; color: #fff; padding: 10px 14px;
+      font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    }
+    .o-ht-dx-name { flex: 1; font-weight: 600; }
+    .o-ht-dx-head .o-chip-x { color: #fff; }
+    .o-ht-dx-body { padding: 12px 14px; }
+    .o-ht-first { font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+    .o-ht-q { border-left: 3px solid #1f4e79; padding: 2px 0 2px 12px; }
+    .o-ht-qhead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .o-ht-qtitle { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+    .o-ht-prompt { font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .o-ht-crit { margin: 4px 0 0 18px; font-size: 12.5px; color: var(--ink-soft); }
+    .o-ht-branches { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .o-ht-branch { display: flex; gap: 8px; align-items: flex-start; }
+    .o-ht-ans { flex: 0 0 38px; font-size: 12px; font-weight: 700; padding: 3px 0; text-align: center; color: #fff; margin-top: 2px; }
+    .o-ht-ans.is-yes { background: var(--success); }
+    .o-ht-ans.is-no { background: var(--danger); }
+    .o-ht-branch > .o-ht-q, .o-ht-branch > .o-ht-leaf { flex: 1; min-width: 0; }
+    .o-ht-leaf {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      padding: 7px 10px; border: 1px solid; font-size: 13.5px; line-height: 1.4;
+    }
+    .o-ht-leaf.is-panel { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .o-ht-leaf.is-none { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .o-ht-leaf.is-judgement { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+    .o-ht-edit {
+      flex: 0 0 auto; background: var(--bg-card); border: 1px solid var(--border); color: var(--ink-soft);
+      font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+      padding: 3px 9px; cursor: pointer;
+    }
+    .o-ht-edit:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .o-ht-feature { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 6px; margin-bottom: 6px; align-items: center; }
+    @media (max-width: 600px) { .o-ht-feature { grid-template-columns: 1fr auto; } .o-ht-feature input:nth-child(2) { grid-column: 1; } }
+
     /* ─── About / FAQ pages ────────────────────────────────── */
     .o-page { max-width: 860px; font-size: 15px; line-height: 1.65; color: var(--ink-soft); }
     .o-page p { margin-bottom: 12px; }
@@ -1652,6 +1696,8 @@
       #gEmptyState,
       .o-vrow-remove,
       #hhmQuestions,
+      #lhhmQuestions,
+      #sec-hlocal .o-hint,
       .o-hhm-dx,
       #sec-hhm .o-hint,
       .o-wf-noprint,
@@ -1725,7 +1771,8 @@
       .o-vcard-head, .o-table th, .o-table-title,
       .o-banner.is-success, .o-banner.is-danger, .o-banner.is-warn, .o-banner.is-pending,
       .o-verdict.is-success, .o-verdict.is-danger,
-      .o-tnode-q, .o-tout, .o-chip, .o-chip-tag, .o-wf-label {
+      .o-tnode-q, .o-tout, .o-chip, .o-chip-tag, .o-wf-label,
+      .o-ht-dx-head, .o-ht-ans, .o-ht-leaf {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -1758,10 +1805,12 @@
     <i class="fas fa-list-check" aria-hidden="true"></i><span class="o-nav-label">CCO Eligibility Criteria</span></button>
   <button onclick="switchTab('germline')" id="tab-germline" class="o-nav-item" title="Solid Tumour Variants — Germline Confirmation">
     <i class="fas fa-microscope" aria-hidden="true"></i><span class="o-nav-label">Solid Tumour Variants</span></button>
-  <button onclick="switchTab('local')" id="tab-local" class="o-nav-item" title="Solid Tumour Variants — Local Workflow">
+  <button onclick="switchTab('local')" id="tab-local" class="o-nav-item is-sub" title="Solid Tumour Variants — Local Workflow">
     <i class="fas fa-code-branch" aria-hidden="true"></i><span class="o-nav-label">Local Workflow</span></button>
   <button onclick="switchTab('hhm')" id="tab-hhm" class="o-nav-item" title="Hematologic Malignancies">
     <i class="fas fa-droplet" aria-hidden="true"></i><span class="o-nav-label">Hematologic Malignancies</span></button>
+  <button onclick="switchTab('hlocal')" id="tab-hlocal" class="o-nav-item is-sub" title="Hematologic Malignancies — Local Workflow">
+    <i class="fas fa-code-branch" aria-hidden="true"></i><span class="o-nav-label">Local Workflow</span></button>
   <div class="o-nav-sep"></div>
   <div class="o-nav-group">Help</div>
   <button onclick="switchTab('faq')" id="tab-faq" class="o-nav-item" title="Frequently Asked Questions">
@@ -1905,6 +1954,44 @@
     </footer>
   </section>
 
+  <!-- ─── HEMATOLOGIC LOCAL WORKFLOW (editable HHM flowcharts) ─ -->
+  <section id="sec-hlocal" class="o-section is-hidden">
+    <div id="hwfBar"></div>
+
+    <div class="o-wf-switch o-wf-noprint" role="tablist">
+      <button id="hwfViewTree" onclick="setHemeView('tree')" class="on">Decision trees</button>
+      <button id="hwfViewRun" onclick="setHemeView('run')">Run a case</button>
+    </div>
+
+    <div id="hwfTreeView">
+      <div id="hwfTree"></div>
+    </div>
+
+    <div id="hwfRunView" class="hidden">
+      <div class="o-sh-row">
+        <h2 class="o-sh">Hereditary Hematologic Malignancy — Local Workflow</h2>
+        <button onclick="resetHHM('local')" class="o-reset">Reset</button>
+      </div>
+      <p class="o-hint">Recommendations here follow the active local workflow shown above.</p>
+      <div class="o-hhm-dx">
+        <div class="o-crit-label">Diagnosis</div>
+        <div class="o-input-row">
+          <select id="lhhmDx" class="o-input" onchange="setHHMDx(this.value, 'local')"></select>
+        </div>
+      </div>
+      <div id="lhhmQuestions" class="fade-in"></div>
+      <div id="lhhmPrintSummary" class="o-print-only"></div>
+      <div id="lhhmResult"></div>
+      <div class="o-hhm-notes" id="lhhmNotes"></div>
+    </div>
+
+    <input type="file" id="hwfFileInput" accept=".json,application/json" class="hidden" onchange="loadWorkflowFile(this, 'heme')">
+
+    <footer style="margin: 24px auto 0; padding-top: 16px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5; border-top: 1px solid #e2e8f0;">
+      A local workflow is an editable copy of the hematologic flowcharts. Workflows saved on this computer stay in this browser, and downloaded files stay wherever you keep them — nothing is sent anywhere.
+    </footer>
+  </section>
+
   <!-- ─── FAQ ──────────────────────────────────────────────── -->
   <section id="sec-faq" class="o-section is-hidden">
     <div class="o-sh-row">
@@ -1984,7 +2071,7 @@
       <h3 class="o-page-h">Local workflow</h3>
       <details class="o-faq">
         <summary>What is the difference between the Solid Tumour tab and the Local Workflow tab?</summary>
-        <p>The Solid Tumour tab always follows the OCTANE flowchart and cannot be changed. The Local Workflow tab starts as a copy of the same flowchart that you can edit to match your centre’s criteria — adding or removing genes, changing a gene’s conditions, the age cutoff or Box A — and then run variants against your version.</p>
+        <p>The Solid Tumour tab always follows the OCTANE flowchart and cannot be changed. The Local Workflow tab starts as a copy of the same flowchart that you can edit to match your centre’s criteria — adding or removing genes, changing a gene’s conditions, the age cutoff or Box A — and then run variants against your version. The Hematologic Malignancies section has its own Local Workflow, which works the same way for the hematologic flowcharts; the two are saved and shared separately.</p>
       </details>
       <details class="o-faq">
         <summary>Where are my saved workflows kept? Can I lose them?</summary>
@@ -2037,8 +2124,8 @@
           <p>For variants found in a solid tumour, looks up each variant in ClinVar and recommends whether germline confirmation is needed, following the OCTANE solid-tumour flowchart.</p>
         </div>
         <div class="o-about-card">
-          <div class="o-about-card-title">Local Workflow</div>
-          <p>An editable copy of the solid-tumour flowchart. Adapt it to your centre’s criteria, run variants against your version, and save or share it.</p>
+          <div class="o-about-card-title">Local Workflows</div>
+          <p>Editable copies of the solid-tumour and hematologic flowcharts. Adapt them to your centre’s criteria, run cases against your version, and save or share them.</p>
         </div>
         <div class="o-about-card">
           <div class="o-about-card-title">Hematologic Malignancies</div>
@@ -2073,6 +2160,7 @@
         <li>Open <strong>Run variants</strong> and enter variants as in the Solid Tumour tab. Results follow your workflow and list how it differs from the original.</li>
         <li><strong>Click “Download file” to keep a permanent copy</strong>, and to share it with colleagues, who open it with “Load file”. “Save on this computer” and “Set as default” keep it in your browser only — it is lost if browser data is cleared or you switch browser or device.</li>
         <li><strong>Reset to original</strong> switches back to the built-in flowchart at any time.</li>
+        <li>The Hematologic Malignancies section has its own <strong>Local Workflow</strong> that works the same way. Click <strong>Edit</strong> on any question or result to change it — a result can become a new question and a question can be replaced by a result — and add or remove diagnoses, targeted history findings and the guidance for unaffected individuals. Use <strong>Run a case</strong> to try it.</li>
       </ol>
 
       <h4 class="o-page-h4">Hematologic Malignancies</h4>
@@ -2155,8 +2243,10 @@
 <script src="js/germline.js"></script>
 <script src="js/hematologic.js"></script>
 <script src="js/workflow.js"></script>
+<script src="js/heme-workflow.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/workflow-ui.js"></script>
+<script src="js/heme-workflow-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
