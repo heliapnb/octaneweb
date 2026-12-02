@@ -150,16 +150,24 @@ age-criterion exception and Box A, and local notes.
 
 ### Tab 4 — Hematologic Malignancies (`js/hematologic.js`)
 
-Panel selection for hereditary hematologic malignancy (HHM).
+Follows the HHM flowcharts (`resources/HHM.pptx`): one Yes/No decision tree per
+diagnosis group (BMF/AML-MDS, MPN, lymphoma, ALL, CLL/myeloma), plus guidance for
+unaffected individuals and donors.
 
 Key data objects:
-- `hhmMatrix` — diagnosis × family-history level → recommended panel
-- `hhmFeatures` — targeted history features that add genes
-- `hhmSpecimenScenarios` — specimen selection (priority skin > buccal > blood)
+- `hhmTrees` — diagnosis → tree of `{ q, yes, no }` nodes; leaves are keys of
+  `hhmOutcomes` (panel, custom panel, or not required). Questions live in `HQ`.
+- `HHM_IBMF_GENES` / `HHM_COMP_GENES` — panel sizes (195 / 73, from the deck's
+  decision boxes; its footnotes say 196 / 76 — pending confirmation)
+- `hhmFeatures` — targeted personal/family history findings → genes/syndromes
+- `hhmBox2`, `hhmPersonalTriggers`, `hhmUnaffectedGuidance`, `hhmConfirmLocally`,
+  `hhmFootnotes`, `hhmReferences` — text shown with the questions and in the notes
+- `hhmSpecimenScenarios` — specimen selection (priority skin > buccal > blood);
+  from the earlier HHM summary, not in the deck
 
 Key functions:
-- `computeHHMColumn()` — derives the family-history column from answers
-- `computeHHM()` / `computeHHMSpecimen()` — panel and specimen recommendations
+- `evaluateHHM()` — walks a tree; returns the questions on the path and the outcome
+- `computeHHMSpecimen()` — specimen recommendation
 
 ### External Dependencies
 

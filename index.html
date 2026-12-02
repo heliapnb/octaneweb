@@ -735,6 +735,11 @@
       margin-bottom: 6px;
     }
     .o-hhm-note sup { color: var(--ink-soft); font-weight: 700; margin-right: 2px; }
+    .o-hhm-box { margin-top: 16px; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-soft); }
+    .o-hhm-box.is-result { border-left: 3px solid var(--ink); }
+    .o-hhm-box-title { font-family: var(--font-display); font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+    .o-hhm-list { margin: 0 0 0 18px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+    .o-hhm-list li { margin-bottom: 4px; }
 
     /* ─── Germline 2-column layout ─────────────────────────── */
     .o-germline-grid {
@@ -1896,7 +1901,7 @@
     <div class="o-hhm-notes" id="hhmNotes"></div>
 
     <footer style="margin: 24px auto 0; padding-top: 16px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5; border-top: 1px solid #e2e8f0;">
-      Based on the Hereditary Hematologic Malignancy (HHM) Genetic Testing summary.
+      Based on the hereditary hematologic malignancy (HHM) flowcharts, informed by NSGC 2025, UKCGG/CanGene-CanVar 2026 and 2023, ASCO 2024 and Park 2022 (see References above).
     </footer>
   </section>
 
@@ -1922,7 +1927,7 @@
       </details>
       <details class="o-faq">
         <summary>Which guidelines does the tool follow?</summary>
-        <p>The eligibility tab follows the Hereditary Cancer Testing Eligibility Criteria v4.0 (Ontario Health – Cancer Care Ontario, June 2026). The solid tumour tab follows the OCTANE solid-tumour flowchart, informed by ESMO 2022 (Kuzbari et al.), CCO v4.0, ASCO 2024 (Ricker et al.) and the UKCGG/CanVIG-UK 2026 framework (McVeigh et al.). The hematologic tab follows the Hereditary Hematologic Malignancy (HHM) Genetic Testing summary. See the <a href="#" onclick="switchTab('about'); return false;">About</a> tab for links.</p>
+        <p>The eligibility tab follows the Hereditary Cancer Testing Eligibility Criteria v4.0 (Ontario Health – Cancer Care Ontario, June 2026). The solid tumour tab follows the OCTANE solid-tumour flowchart, informed by ESMO 2022 (Kuzbari et al.), CCO v4.0, ASCO 2024 (Ricker et al.) and the UKCGG/CanVIG-UK 2026 framework (McVeigh et al.). The hematologic tab follows the hereditary hematologic malignancy flowcharts, informed by NSGC 2025, UKCGG/CanGene-CanVar 2026 and 2023, ASCO 2024 and Park 2022. See the <a href="#" onclick="switchTab('about'); return false;">About</a> tab for links.</p>
       </details>
 
       <h3 class="o-page-h">Eligibility criteria</h3>
@@ -2037,7 +2042,7 @@
         </div>
         <div class="o-about-card">
           <div class="o-about-card-title">Hematologic Malignancies</div>
-          <p>Recommends the germline testing panel and specimen type for hereditary hematologic malignancy, based on diagnosis and personal and family history.</p>
+          <p>Recommends whether germline testing is needed for hereditary hematologic malignancy, which panel to order, and the specimen type, based on the diagnosis, personal and family history, and somatic findings. Also gives guidance for unaffected relatives and donors.</p>
         </div>
       </div>
 
@@ -2072,10 +2077,10 @@
 
       <h4 class="o-page-h4">Hematologic Malignancies</h4>
       <ol class="o-steps">
-        <li>Select the patient’s hematologic diagnosis.</li>
-        <li>Answer the questions on personal history (age at diagnosis) and family history.</li>
-        <li>Tick any targeted history features and the specimen situation that apply.</li>
-        <li>Read the recommended panel, any additional genes, and the recommended specimen.</li>
+        <li>Select the patient’s hematologic diagnosis — or “Unaffected individual or donor” for guidance on testing relatives and donors.</li>
+        <li>Answer the Yes/No questions, which follow the flowchart for that diagnosis (family history, then personal history or somatic findings).</li>
+        <li>Tick any targeted personal or family history findings, and the specimen situation that applies.</li>
+        <li>Read the recommendation (panel, or testing not required), any genes or syndromes to make sure are covered, and the recommended specimen. Box 2 (somatic findings), definitions and references are listed below the result.</li>
       </ol>
 
       <p>To keep a record, click <strong>Save as PDF</strong> at the top right — it saves the tab you are on.</p>
@@ -2086,7 +2091,7 @@
         <li>Kuzbari Z, et al. <a href="https://doi.org/10.1016/j.annonc.2022.12.003" target="_blank" rel="noopener">Germline-focused analysis of tumour-detected variants in 49,264 cancer patients: ESMO Precision Medicine Working Group recommendations</a>. <i>Annals of Oncology</i> (2022).</li>
         <li>Ricker C, et al. <a href="https://doi.org/10.1200/OP.24.00278" target="_blank" rel="noopener">Selection of Germline Genetic Testing Panels in Patients With Cancer: ASCO Guideline Clinical Insights</a>. <i>JCO Oncology Practice</i> (2024).</li>
         <li>McVeigh et al. <a href="https://doi.org/10.1136/jmg-2026-111648" target="_blank" rel="noopener">UKCGG/CanVIG-UK framework for germline follow-up of tumour-detected variants (2026 refinement)</a>. <i>Journal of Medical Genetics</i> (2026).</li>
-        <li>Hereditary Hematologic Malignancy (HHM) Genetic Testing summary.</li>
+        <li>Hematologic malignancies: Stewart BL, et al. <a href="https://doi.org/10.1002/jgc4.1959" target="_blank" rel="noopener">NSGC practice resource</a>, <i>J Genet Couns</i> (2025); Speight B, et al. <a href="https://doi.org/10.1111/bjh.70404" target="_blank" rel="noopener">UKCGG/CanGene-CanVar/NHS England consensus guidelines</a>, <i>Br J Haematol</i> (2026); Godley LA, et al. <a href="https://doi.org/10.1200/EDBK_432218" target="_blank" rel="noopener">ASCO Educational Book</a> (2024); Clark A, et al. <a href="https://doi.org/10.1111/bjh.18682" target="_blank" rel="noopener">UKCGG/BSBMTCT transplant consensus guidelines</a>, <i>Br J Haematol</i> (2023); Park M. <a href="https://doi.org/10.5045/br.2022.2022012" target="_blank" rel="noopener">Overview of inherited bone marrow failure syndromes</a>, <i>Blood Res</i> (2022).</li>
         <li>Variant classifications from <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank" rel="noopener">NCBI ClinVar</a>, National Center for Biotechnology Information, U.S. National Library of Medicine.</li>
       </ul>
 
